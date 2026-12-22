@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-01-15
+reason = "No fixed Pillow release: OSV last_affected 13.0.0 is the latest version (checked 2026-12-21). The crash needs an ImageMath divide or modulo with a -1 operand; this repository has no ImageMath use (git grep of HEAD, 2026-12-21). Re-check at expiry and bump when a fixed release exists."
