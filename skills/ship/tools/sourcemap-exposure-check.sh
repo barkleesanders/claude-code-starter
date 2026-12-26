@@ -13,7 +13,7 @@
 # built, no bundle found, curl blocked). UNMEASURED is never a pass — the caller
 # decides; this script exits 2 for it so a gate cannot mistake it for clean.
 #
-# Why (measured 2026-09-20, AIVA-Frontend security audit item #11): vite.config.ts
+# Why (measured 2026-09-20, your-app security audit item #11): vite.config.ts
 # `sourcemap: true` => every /assets/*.js carried `//# sourceMappingURL=` and
 # Cloudflare served the .map (1.55 MB, full sourcesContent of the SPA) to anyone.
 # Fix shape: vite `sourcemap: "hidden"` (maps still emitted for wrangler's

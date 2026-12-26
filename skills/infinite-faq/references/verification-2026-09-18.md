@@ -155,18 +155,18 @@ local workerd:  client exit=143 deltas=20 finish=0 ; worker alive: 200
 ```
 So: the runtime signal works; only the curl-through-wrangler-proxy path masks it.
 
-## 8. Browser (real Chrome via `~/tools/fcdp/fcdp`)
+## 8. Browser (real Chrome via `<browser-cli>`)
 
 ```
-$ fcdp open http://localhost:8787/
-$ fcdp js "…"  → {"details":5,"form":true,"islandMounted":true,"summary":"What is Lantern?"}
-$ fcdp fill '#faq-ask-input' 'can i do evals?'   → {"filled":true,"value":"can i do evals?"}; sendEnabled:true
-$ fcdp js "document.querySelector('#faq-ask form').requestSubmit()"
+$ <browser-cli> open http://localhost:8787/
+$ <browser-cli> js "…"  → {"details":5,"form":true,"islandMounted":true,"summary":"What is Lantern?"}
+$ <browser-cli> fill '#faq-ask-input' 'can i do evals?'   → {"filled":true,"value":"can i do evals?"}; sendEnabled:true
+$ <browser-cli> js "document.querySelector('#faq-ask form').requestSubmit()"
 +250 ms → {"stopButton":true,"shimmer":"Reading the docs"}
 +5 s    → {"answer":"Yes, you can do evals. Evals score recorded outputs with a rubric you write in plain language. The Free plan includes 5 evals, while the Pro plan offers unlimited evals. https://example.test/docs/evals","links":["https://example.test/docs/evals"],"sendBack":true}
 Stop:   click Stop at 1.5 s → {"answerChars":52,"error":false,"sendBack":true}; unchanged 3 s later (52)
 Screenshot: references/example-rendered.png
-$ fcdp console --secs 6
+$ <browser-cli> console --secs 6
 # console: 2 event(s) in 6s
 LOG     Matching rules found: Array(9)            ← a browser extension's cookie-banner detector
 WARNING Failed to detect known cookie bannes.     ← same extension; not the page

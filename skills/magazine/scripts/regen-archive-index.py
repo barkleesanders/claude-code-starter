@@ -9,7 +9,7 @@ Usage:
 Or detect from git when run inside a repo:
     cd /path/to/repo && python3 ~/.claude/skills/magazine/scripts/regen-archive-index.py
 
-Bakes in lessons from doge-phantom-winery (April 2026 fix):
+Bakes in lessons from a source-heavy magazine project (April 2026 fix):
 - Always use full GitHub blob URLs (no relative paths from inside archive/)
 - Honest archive_status taxonomy (no Incapsula stubs marked '✅ full')
 - Wayback URLs use real timestamps when available, web/*/URL otherwise (never web/2026*/)

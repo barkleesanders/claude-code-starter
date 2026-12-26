@@ -21,14 +21,14 @@ A repo auto-deploys on a main push if ANY of these holds:
 1. **GitHub Actions** — read **`origin/main`** workflows, NOT the local checkout (a behind worktree shows stale/deleted workflows — this misled the 2026-06-25 session, which grepped a 375-behind tree). Broad pattern (must catch `cloudflare/wrangler-action`/`pages-action`, which contain no literal "wrangler deploy"):
    `git fetch -q origin; for f in $(git ls-tree -r --name-only origin/main .github/workflows/); do git show "origin/main:$f" | grep -qiE 'wrangler-action|pages-action|wrangler (deploy|pages)|CLOUDFLARE_API_TOKEN|command:\s*(deploy|pages)|run deploy|vercel|netlify deploy|actions/deploy-pages' && echo "$f"; done`
    then confirm a hit's `on:`/`branches:` includes main. **Empirical cross-check (most reliable):** `gh workflow list --repo <o/r>` and `gh run list --repo <o/r> --limit 10` — did a deploy run actually fire on a recent main push? (A `workflow_run: ["Deploy"]` reference can be orphaned — confirm the workflow is registered AND runs.)
-   **🛑 A GREEN RUN IS NOT A DEPLOY — check the STEP conclusion, not the run's (added 2026-08-24).** A workflow guarded by a `Check for deploy token` step **skips** its deploy step when the secret is missing, and the job still exits 0, so `gh run list` prints `success`. Both signals this heuristic keys on — workflow exists, recent main pushes green — are then FALSE POSITIVES, which is exactly how TISF read as auto-deploying when its deploy step had been `skipped` on **all 4** recent runs and it had never once deployed. Always drill in:
+   **🛑 A GREEN RUN IS NOT A DEPLOY — check the STEP conclusion, not the run's (added 2026-08-24).** A workflow guarded by a `Check for deploy token` step **skips** its deploy step when the secret is missing, and the job still exits 0, so `gh run list` prints `success`. Both signals this heuristic keys on — workflow exists, recent main pushes green — are then FALSE POSITIVES, which is exactly how one project read as auto-deploying when its deploy step had been `skipped` on **all 4** recent runs and it had never once deployed. Always drill in:
    ```bash
    RID=$(gh run list --repo <o/r> --limit 1 --json databaseId --jq '.[0].databaseId')
    gh run view "$RID" --repo <o/r> --json jobs \
      --jq '.jobs[].steps[]|select(.name|test("[Dd]eploy"))|"\(.name) -> \(.conclusion)"'
    ```
-   `skipped` ⇒ no deploy happened ⇒ pushing main is SAFE (and the repo needs a manual deploy). Confirm against the platform's own record: if the newest worker version's `created_on` predates the CI run, CI did not deploy — `GET /accounts/{acct}/workers/scripts/{name}/versions?per_page=3` → `metadata.created_on` + `metadata.source`. Fix the CI by adding the missing secret (`gh secret set CLOUDFLARE_API_TOKEN --repo <o/r>`); until then treat the repo as deploy-by-hand. Detail: `bd recall reference-tisf-ci-deploy-skipped`.
-2. **Cloudflare Pages / Workers Builds Git integration** — NOT visible in the repo; query the CF API with `~/.cloudflared/cf-global-api-key.json`. **Match the prod DOMAIN, not just a project name** (example had two `*.pages.dev` projects named `aiva*` that were red herrings — not Git-connected, wrong domain). Pages: `GET /accounts/{acct}/pages/projects/<name>` → auto-deploy only if `source.type` is `github`/`gitlab` with a `production_branch`; a null `source` / `ad_hoc` trigger is NOT auto-deploy. Workers Builds: the live worker's latest version annotation `workers/triggered_by` is `build` for a Build vs `version_upload` for a plain `wrangler deploy`; `builds/triggers` → 404 ⇒ no Build connected.
+   `skipped` ⇒ no deploy happened ⇒ pushing main is SAFE (and the repo needs a manual deploy). Confirm against the platform's own record: if the newest worker version's `created_on` predates the CI run, CI did not deploy — `GET /accounts/{acct}/workers/scripts/{name}/versions?per_page=3` → `metadata.created_on` + `metadata.source`. Fix the CI by adding the missing secret (`gh secret set CLOUDFLARE_API_TOKEN --repo <o/r>`); until then treat the repo as deploy-by-hand. Detail: `bd recall reference-ci-deploy-skipped`.
+2. **Cloudflare Pages / Workers Builds Git integration** — NOT visible in the repo; query the CF API with `~/.cloudflared/cf-global-api-key.json`. **Match the prod DOMAIN, not just a project name** (example had two similarly named `*.pages.dev` projects that were red herrings — not Git-connected, wrong domain). Pages: `GET /accounts/{acct}/pages/projects/<name>` → auto-deploy only if `source.type` is `github`/`gitlab` with a `production_branch`; a null `source` / `ad_hoc` trigger is NOT auto-deploy. Workers Builds: the live worker's latest version annotation `workers/triggered_by` is `build` for a Build vs `version_upload` for a plain `wrangler deploy`; `builds/triggers` → 404 ⇒ no Build connected.
 3. **Vercel** (`.vercel/project.json`), **Netlify** (`netlify.toml` + linked site), or any connected CI (Render/Fly/Railway/Amplify) with a production-branch deploy hook.
 
 **Blind spot — state it, don't fake coverage:** the checks above only find *platform* auto-deploy. A team can deploy `main` via a manual/CLI `wrangler deploy` or an off-platform cron/watcher the APIs can't see (this is how example actually ships — bursty `version_upload` deploys by the owner). So "no auto-deploy detected" means *the push itself won't trigger prod* — NOT that main is decoupled from prod. Treat main as deployable: only push correct, current-base code. If you can't rule out an external deployer, ASK the user rather than assert.
@@ -87,7 +87,7 @@ Two hard sub-rules learned the expensive way:
   A citywide window that MUST return rows proves the instrument before any
   "the record does not exist" conclusion.
 
-Reference incident (2026-08-26, improvebayarea SF311): 12/12 "stranded" refs
+Reference incident (2026-08-26, your-app SF311): 12/12 "stranded" refs
 were real filed city cases — one already worked and CLOSED by SF — discarded by
 our own resolver because it required service_name agreement. A month of
 outcome counters read 116 ok / 1 err / 0 failures over the same period. Full
@@ -128,61 +128,20 @@ When code or scripts need cookies from a logged-in browser session, pick by wher
 
 | Session location | Tool | Output |
 |---|---|---|
-| Live REAL Chrome (fcdp-driven) | `~/tools/fcdp/fcdp raw Network.getCookies '{"urls":[…]}'` | Includes session-only cookies not yet flushed to SQLite. No Keychain prompt. |
+| Live REAL Chrome (your browser-automation CLI-driven) | `<browser-cli> raw Network.getCookies '{"urls":[…]}'` | Includes session-only cookies not yet flushed to SQLite. No Keychain prompt. |
 | Regular Chrome (`~/Library/Application Support/Google/Chrome/Default`) | `~/tools/cookies-txt <url>` | Reads SQLite + Keychain. Headless-safe, cron-safe. |
 | Brave / Edge / Chromium | `~/tools/cookies-txt --browser brave\|edge\|chromium <url>` | Same code, different Keychain entry. |
 | Any browser, yt-dlp only target | `yt-dlp --cookies-from-browser chrome:Default <url>` | Bypasses the question entirely. |
 
 `~/tools/cookies-txt` is a Python port of the "Get cookies.txt LOCALLY" Chrome extension (source unpacked at `~/re/cookies-txt-locally/`). Three formats: `netscape` (default), `json`, `header` (`name=value; …`). Exit codes: `3` no DB, `4` Keychain miss, `5` decrypt failure.
 
-### ⚠️ Which machine — fcdp runs BOTH, but by different transports (verified 2026-07-29)
+### Browser-CLI transport, concurrency and cookie traps
 
-| Machine | How fcdp reaches Chrome | Notes |
-|---|---|---|
-| **Laptop** (interactive) | **extension + bridge** — the REAL Default profile | The only way in: Chrome 136+ refuses `--remote-debugging-port` on the Default profile. Includes session-only cookies. |
-| **mac-mini** (crons) | **BOTH** — extension+bridge by default; direct CDP opt-in | On PATH (`~/.local/bin/fcdp`). **Default (unset `FCDP_CDP_URL`) = extension+bridge → the REAL Default profile**, same as the laptop. Opt into the headless instance per-command with `FCDP_CDP_URL=http://127.0.0.1:9222` (Chrome headless on `--user-data-dir ~/.kuri/chrome-cdp-nextrequest`, KeepAlive-supervised by `com.barklee.kuri-cdp-nextrequest`; holds the logged-in NextRequest session). Note `[::1]:9222` does NOT answer — use the IPv4 form. |
-
-**Both transports are live on the mini (2026-07-29).** `--load-extension` really is INERT on Chrome 150 (scratch profile registered 0 extensions, no service-worker target) — but the manual `chrome://extensions → Load unpacked` route **works over Screen Sharing** against the mini's *GUI* Default Chrome (only its `:9222` instance is headless). Bridge agent `com.barklee.fcdp-bridge` is loaded; `bridge.log` shows `ext#1 connected (1 profile(s) live)`.
-
-So on the mini: **bridge/extension → the real Default profile** (`chrome.tabs` **integer** ids), **direct CDP → the headless `:9222` profile** (**hex** target ids). The id shape tells you which profile you actually hit — check it before trusting a result.
-
-⚠️ **`FCDP_CDP_URL` was briefly pinned in `~/.zshenv` + `~/.hermes/.env`, and that was wrong — REMOVED 2026-07-29.** A global pin silently routed *every* Hermes cron to the **headless** profile, which does not have the user's real logins. Anything cookie- or session-dependent would read a logged-out browser and report "logged out" instead of failing loudly. Set the variable **per command**, never globally.
-
-### 🛑 Concurrency + memory rules for cron-driven fcdp (mandatory — 2026-07-29)
-
-Two failure modes, both verified on the mini, both silent:
-
-1. **Clobbering.** fcdp caches "the active tab" in **one shared file** (`~/.cache/fcdp-tab`), last-writer-wins. Two concurrent jobs: A opens (cache=A), B opens (cache=B), then **A's next tabId-less command drives B's tab** — A scrapes B's page with no error and wrong data. Proven by watching the file change under two sequential opens.
-2. **Tab leaks → memory.** A job that opens a tab and dies before closing leaks it permanently. Chrome on the mini runs ~4 GB across ~30 processes of **16 GB total**; three duplicate `chrome://extensions` tabs accumulated from setup work alone.
-
-**Always drive cron browser work through `fcdp-job`** (`~/tools/fcdp/fcdp-job`, on PATH). It gives the job a private tab cache (`FCDP_TAB_CACHE`, the anti-clobber mechanism), exports `$FCDP_JOB_TAB`, and closes the tab via `trap EXIT` on **any** exit path — success, failure, timeout, or Ctrl-C:
-
-```bash
-fcdp-job https://example.com bash -c 'fcdp js "$FCDP_JOB_TAB" "document.title"'
-fcdp-job --keep <url> <cmd>      # leave the tab open while debugging
-FCDP_CDP_URL=http://127.0.0.1:9222 fcdp-job <url> <cmd>   # headless profile
-```
-
-Verified: two concurrent jobs each read their own page; a job exiting `1` still leaves the tab count unchanged.
-
-**Backstop:** `~/tools/fcdp-tabkeep/fcdp-tabkeep.sh` prunes junk (`about:blank`, `chrome://newtab`), duplicate URLs, and anything past `MAX_TABS` (default 10) on **both** profiles. It **never** closes a URL matching `PROTECT` (default `nextrequest\.com` — sf-nr depends on that session) and never closes a profile's last tab. Dry-runs by default; `--apply` to act. Hermes cron `fcdp-tabkeep` (`04a06f080be9`) runs it hourly at :37 via `~/.hermes/scripts/fcdp-tabkeep-cron.sh` (the wrapper exists because the script dry-runs by default). Log: `~/Library/Logs/fcdp-tabkeep.log`, which also records Chrome's RSS + process count each run.
-
-**Layering:** `fcdp-job` *prevents* leaks; the pruner only *catches repeated* ones (duplicates + cap). A single stale non-duplicate tab under the cap survives by design — that conservatism is what keeps the NextRequest session safe. Don't "fix" it by making the pruner more aggressive.
-
-**Trap when closing on direct CDP:** Chrome's `/json/close/<id>` replies with the plain string `Target is closing`, **not JSON**. fcdp used to crash on it *after* the close had already succeeded — so callers logged `FAILED` for tabs that were in fact closed. Fixed 2026-07-29 (`_http_text`, 404 = already-closed = success). If you see a close "fail", re-list the tabs before believing it.
-
-**Driving Screen Sharing (hard-won, 2026-07-29):**
-- `left_click` does **not** forward to the remote. `mouse_move` + separate `left_mouse_down` / `left_mouse_up` **does**. A ~1s hold between them opens Dock context menus — press fast.
-- Typing forwards but **drops characters** on longer strings, and `~` triggers the accent picker which then **swallows all input** (Escape will not clear it). Navigate with AppleScript over ssh instead: `osascript -e 'tell application "Google Chrome" to set URL of active tab of front window to "chrome://extensions"'`.
-- `osascript` can *query* System Events but **cannot send keystrokes** (`error 1002`) without Accessibility; `launchctl asuser` fails with `Could not switch to audit session`.
-- If the remote window renders stale/invisible, **reconnect Screen Sharing** — it forces a fresh framebuffer.
-- Drop a symlink where the file picker lands (`ln -s <target> ~/Desktop/<name>`) to cut deep folder navigation to two clicks.
-
-**Cookies specifically:** `cookies-txt` remains the right tool for a *file* of cookies on the mini — but note it **fails over SSH** (`keychain: could not read 'Chrome Safe Storage'`) while succeeding under launchd in the GUI session. That is an SSH-session artifact, not a broken tool; run the probe in the context the cron will actually use before concluding cookies are unavailable.
-
-**The mini's trap:** `cookies-txt` **fails over SSH** with `keychain: could not read 'Chrome Safe Storage'` — an SSH-session artifact, NOT a broken tool. The same binary **succeeds under launchd** in the user's GUI session (verified: 24 cookies returned via `launchctl submit`). So never conclude "cookies are unavailable on the mini" from an ssh test; run the probe in the context the cron will actually use.
-
-**Corollary for portable tooling:** a capture step that requires a browser belongs on the laptop; ship the result to the cron host (e.g. `caltrans-pra push-session mac-mini`) rather than trying to run the browser where the cron lives.
+- Keep the headless-profile endpoint (`BROWSER_CDP_URL=http://127.0.0.1:9222`) per command, never globally: a global pin silently routes scheduled jobs to a logged-out profile. Check which profile you actually hit (tab-id shape differs) before trusting a result.
+- A CLI that caches "the active tab" in one shared file is last-writer-wins: concurrent jobs drive each other's tabs with no error. Give each job a private tab cache and close its tab on every exit path (`trap EXIT`), or tabs leak and eat memory.
+- Direct CDP `/json/close/<id>` replies with the plain string `Target is closing`, not JSON. Re-list tabs before believing a close failed.
+- Reading the macOS Keychain-backed cookie store fails over SSH while succeeding under launchd in the GUI session. Run the probe in the context the job will actually use.
+- A capture step that requires a browser belongs on the machine with the browser; ship the result to the scheduled-job host.
 
 When porting any browser-extension behavior to a CLI, see the **`/decompile` skill's "Browser extension" workflow** (renamed from `/ghidra` on 2026-05-28; the skill is now a universal RE router covering APKs, IPAs, .NET, Hermes, WASM, firmware, browser extensions, etc.). Ghidra itself is the wrong tool for extensions (no compiled code), but the skill routes you to the right JS toolkit (`prettier`, `webcrack`, etc.). For ANY reverse-engineering task — decompile, disassemble, "look inside this binary/app/firmware" — invoke `/decompile` first; it handles tool routing.
 
@@ -235,7 +194,7 @@ Do not create a commit solely to satisfy this gate. Do not load deep security ma
 
 Two bisect disciplines that belong with it: **change exactly ONE variable per probe** (if a probe flips fail→pass, ask what ELSE changed in that step — a confounded step attributes the pass to the wrong cause and ships a non-fix), and **cross-reference successes as hard as failures** (the cause is usually the property present in 100% of failures and 0% of successes). If the failure mode has no side effect, every failing probe against the real upstream is FREE — order expected-fails first, stop at the first success, and state that cost out loud before you start.
 
-**Reference incident (2026-08-03, improvebayarea Solve SF):** one `400 {"error":"Invalid"}` covered FIVE independent causes (`//` sequence, astral/emoji char, two reserved phrases, length). Each single-cause fix looked like a non-fix, costing ~6 deploys. A confounded bisect step (removing a URL *also* cut 371→261 chars and dropped an emoji) sent the fix in the wrong direction for two of them. Shipping the properties-diagnostic ended it in one deploy.
+**Reference incident (2026-08-03, your-app, third-party 311 backend):** one `400 {"error":"Invalid"}` covered FIVE independent causes (`//` sequence, astral/emoji char, two reserved phrases, length). Each single-cause fix looked like a non-fix, costing ~6 deploys. A confounded bisect step (removing a URL *also* cut 371→261 chars and dropped an emoji) sent the fix in the wrong direction for two of them. Shipping the properties-diagnostic ended it in one deploy.
 
 ### Fix the CALL-SITE CLASS, not the instance you were looking at (MANDATORY — 2026-08-05)
 
@@ -262,7 +221,7 @@ offenders = renderedBundle.split("\n").filter(l => /setGeoFromSource\([^)]*['"]g
 expect(offenders).toEqual([])        # fails on any FUTURE passive writer, naming its line
 ```
 
-**Reference incident (2026-08-05, improvebayarea — the same miss twice in one session).**
+**Reference incident (2026-08-05, your-app — the same miss twice in one session).**
 A moving-vehicle GPS watch was overwriting a committed report location. Fix #1 (`b11d1f7`)
 tagged `watchPosition` `'gps_watch'` and guarded it — and missed that `startGeo()` ALSO
 calls `getCurrentPosition`, still tagged `'gps'`. `clearWatch()` cannot cancel an in-flight
@@ -397,7 +356,7 @@ Same rule for `<details><summary>`: either hide `::-webkit-details-marker` and u
 
 **How to apply:** when invoked in **debug** or **review** mode and the user mentions "double down arrow", "two chevrons", "stacked icons", "duplicate caret", "X is showing twice", or any UI page mixing Tailwind/Bootstrap forms with native `<select>`/`<details>`, load `references/ui-duplicate-affordance.md` and run its 5-step detection recipe. Add a regression test that locks the CSS rule AND enforces every control on the page carries a discipline class.
 
-**Why (2026-05-17, IBA-m69):** ImproveBayArea `/reports?city=san-francisco` showed two stacked ▼ on the "Closed reports" filter because `.report-select` used `appearance: auto` (native chevron) without `background-image: none` (`@tailwindcss/forms` painted a second chevron on top). Fix took 1 CSS line + 1 regression test. Cataloged so the next instance — on any project — is caught in the audit pass.
+**Why (2026-05-17,):** the civic app `/reports?city=san-francisco` showed two stacked ▼ on the "Closed reports" filter because `.report-select` used `appearance: auto` (native chevron) without `background-image: none` (`@tailwindcss/forms` painted a second chevron on top). Fix took 1 CSS line + 1 regression test. Cataloged so the next instance — on any project — is caught in the audit pass.
 
 ### Anti-Slop TypeScript — No Generic Type-Guard Boilerplate (MANDATORY — 2026-06-25)
 
@@ -439,7 +398,7 @@ For each hit, the SSR page must provide it as a **shared island** (mount the *ex
 2. **Color-contrast (WCAG AA ≥4.5:1).** No body/UI text below 4.5:1 against its background (3:1 for large/bold ≥24px). Audit muted grays on dark backgrounds especially — bump theme tokens until they pass; don't ship `text-*/40`–`/60` opacity text or sub-#8-luminance grays on near-black.
 3. **Heading-order / single `<h1>`.** Exactly one content `<h1>` per page, no skipped levels (h1→h3). Brand wordmarks/logos in the header are `<span>`/`<div>`, NOT `<h1>` — a logo `<h1>` plus a page `<h1>` is a heading-order failure.
 
-Verify with a real browser/Lighthouse pass, not just source review. Reference incident (2026-06-04, sanders-king-heritage): the Hono conversion shipped with no CSP, `#6b7280` footer text (~3.7:1, failed AA), and a logo `<h1>` colliding with each page's content `<h1>` — all three fixed in one pass and codified here so the next site build includes them from the start.
+Verify with a real browser/Lighthouse pass, not just source review. Reference incident (2026-06-04): the Hono conversion shipped with no CSP, `#6b7280` footer text (~3.7:1, failed AA), and a logo `<h1>` colliding with each page's content `<h1>` — all three fixed in one pass and codified here so the next site build includes them from the start.
 
 ### Observability — Instrument on Build, Improve on Fix (MANDATORY — 2026-06-17)
 

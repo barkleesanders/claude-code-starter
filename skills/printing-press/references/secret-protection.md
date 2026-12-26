@@ -99,7 +99,7 @@ the library repo, PR descriptions, or READMEs.
 **When reporting live test results, use generic descriptions:**
 - "the workspace" not the actual org name
 - "5 overloaded members" not their names or emails
-- "12 users synced" not "synced matt@company.com, patrick@company.com"
+- "12 users synced" not "synced alice@example.com, bob@example.com"
 - "team ESP" is OK (team keys are structural, not PII) but "Esper Labs" is not
 
 **Before archiving manuscripts (Phase 5.6):** Scan acceptance reports and shipcheck
@@ -234,9 +234,9 @@ per finding — that creates rubber-stamp fatigue). Per-finding format:
 ```
 PII review (3 findings):
 
-  proofs/acceptance.md:42  email     trevin@trevinchow.com
-  proofs/acceptance.md:48  email     henryopenclaw@gmail.com
-  proofs/dogfood.md:108   name      Henry Claw
+  proofs/acceptance.md:42  email     author@example.com
+  proofs/acceptance.md:48  email     jane.doe@example.net
+  proofs/dogfood.md:108   name      Jane Doe
 
 Action:
   [a] Auto-redact all
@@ -262,7 +262,7 @@ false-positive rate is structurally near-zero.
 
 **Example 1: vendor token in a proof file.** Input proof file contains:
 ```
-Authorization: Bearer cal_live_7d8911769f5c3d63811e36d95d873a16
+Authorization: Bearer cal_live_EXAMPLE
 ```
 Tier 1 matches `bearer-cal-live`. Auto-redacts to:
 ```
@@ -272,10 +272,10 @@ No user prompt.
 
 **Example 2: real attendee in a dogfood report.** Input proof file contains:
 ```
-Returned 1 real booking (Henry Claw 15-min meeting, attendee henryopenclaw@gmail.com).
+Returned 1 real booking (Jane Doe 15-min meeting, attendee jane.doe@example.net).
 ```
-Tier 2 matches `email` and `name-pattern`. The email's domain (`gmail.com`) is
-not in the allowlist; "Henry Claw" is not in spec-derived terms. Both surface in
+Tier 2 matches `email` and `name-pattern`. The email's domain (`example.net`) is
+not in the allowlist; "Jane Doe" is not in spec-derived terms. Both surface in
 the batched prompt. User picks `[a]` Auto-redact all → both redacted.
 
 **Example 3: API vocabulary that looks like a name.** Input README contains:

@@ -76,7 +76,7 @@ get real markup on first byte instead of an empty SPA shell.
 A SPA often already has a **crawler-only SEO shadow**: a worker branch that UA-sniffs
 (`isCrawler(ua)`) and serves hand-written `<head>` meta to Googlebot, while humans get the empty
 `<div id="root">`. Teams assume this "covers SEO." It does not, and replacing it with real SSR is
-strictly better for four separate reasons — verified by converting 6 AIVA public pages from
+strictly better for four separate reasons — verified by converting 6 public pages from
 SPA+shadow → `hono/jsx` SSR and measuring the live result:
 
 | Dimension | SPA + crawler shadow (before) | Hono SSR (after) | Why it's an SEO win |
@@ -99,7 +99,7 @@ route-blind shell (homepage `<title>`/canonical on every route). Real SSR fixes 
 because there is no UA branch — everyone gets the same per-route HTML.
 
 **Leave interactive/auth pages on the SPA.** Converting a page with a Clerk funnel or a live tool
-(`/`, `/benefits-finder` at AIVA) to *static* SSR breaks it; those need the islands pattern, not a
+(`/`, a tool page) to *static* SSR breaks it; those need the islands pattern, not a
 static port — and the highest-traffic landing page staying SPA is the biggest *remaining* SEO lever,
 so call it out rather than pretend the migration is complete.
 
@@ -108,7 +108,7 @@ so call it out rather than pretend the migration is complete.
 - `rm -rf dist && vite build` exit 0; `tsc --noEmit` exit 0.
 - For EACH route: `curl -s https://<site>/<route>?cb=$(date +%s) | grep` proves the page's real
   content is in the HTML (not an empty root div).
-- For EACH island: the script 200s and the widget updates in a real browser (drive the real profile via fcdp
+- For EACH island: the script 200s and the widget updates in a real browser (drive the real profile via your browser CLI
   Chrome / chrome-devtools MCP; confirm the map renders, the graph draws, the modal opens).
 - Grep the live DOM for `undefined`/`NaN`/`[object Object]` (render-safety).
 - Lighthouse before/after — SSR should jump performance + SEO.

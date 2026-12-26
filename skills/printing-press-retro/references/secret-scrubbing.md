@@ -127,7 +127,7 @@ scrub_body() {
   # with or without dashes/parens/spaces. The 555-01XX exclusion can't use a
   # single negative lookahead anchored at the start because the optional `(`
   # and optional country-code prefix shift the area-code position — when the
-  # number is written `(555) 012-3456`, the position before the `(` is not
+  # number is written `(555) 01X-XXXX`, the position before the `(` is not
   # where the `555` lives, so the lookahead never fires. Instead, capture the
   # area code ($1) and exchange ($2) and decide inline via `/e`.
   #

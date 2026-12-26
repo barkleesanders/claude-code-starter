@@ -158,7 +158,7 @@ Two layers now guard it, both in `scripts/goal.sh` at the dispatch:
    a refused write). A matching expectation is exit 0.
 
 ```bash
-GOAL_EXPECT=IBA-pmp bash ~/.claude/skills/goal/scripts/goal.sh deliverable done 2 "<evidence>"
+GOAL_EXPECT=bd-abc bash ~/.claude/skills/goal/scripts/goal.sh deliverable done 2 "<evidence>"
 ```
 
 **Use `GOAL_EXPECT` for every scripted or batched deliverable write.** The

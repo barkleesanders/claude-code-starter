@@ -13,7 +13,7 @@ Successor to the old `/ghidra` skill. Ghidra is one tool here, not the default. 
 
 1. **Always work on a copy.** Many tools write project DBs alongside (Ghidra) or modify in place (apktool patch). Never touch the source artifact directly.
 2. **DMCA §1201(f) posture:** working on devices the user owns for interoperability (e.g. talking to their own wearable over BLE without the official app) is the default Whoop/Garmin/Polar use case.
-3. **Web / URL / logged-in SPA / `.har` → `fhar` + `fcdp` first when they fit; a logged-in browser CLI when it fits.** Logged-in tab already open, HAR with bodies, logout→login handshake, or click/type/js on a real Chrome tab → `~/tools/fcdp/fcdp` and `~/tools/fcdp-har/fhar` immediately. Then load a logged-in browser CLI (not included in this starter) for published-surface inspect, anonymous fetch, GET-only capture/replay, or when fcdp/fhar is the wrong shape. Do not invent a mandatory a logged-in browser CLI-first gate. Skip all of this when the input is already a local binary or bundle.
+3. **Web / URL / logged-in SPA / `.har` → `<har-recorder>` + `<browser-cli>` first when they fit; a logged-in browser CLI when it fits.** Logged-in tab already open, HAR with bodies, logout→login handshake, or click/type/js on a real Chrome tab → `<browser-cli>` and `<har-recorder>` immediately. Then load a logged-in browser CLI (not included in this starter) for published-surface inspect, anonymous fetch, GET-only capture/replay, or when `<browser-cli>`/`<har-recorder>` is the wrong shape. Do not invent a mandatory logged-in-browser-CLI-first gate. Skip all of this when the input is already a local binary or bundle.
 
 ---
 
@@ -47,9 +47,9 @@ The routing table is the centerpiece of this skill. Match the artifact to a row,
 
 | `file` says / extension | Class | Primary tool | Fallback / deeper | Workflow |
 |---|---|---|---|---|
-| **a live website** (URL, no file) | Web app / private API | `fcdp` + `fhar rec` (logged-in tab, HAR bodies) | a logged-in browser CLI `inspect`/`fetch`/`capture`/`replay` when those fit | [Session capture](#session-capture--typed-client--mcp-server) |
+| **a live website** (URL, no file) | Web app / private API | `<browser-cli>` + `<har-recorder> rec` (logged-in tab, HAR bodies) | a logged-in browser CLI `inspect`/`fetch`/`capture`/`replay` when those fit | [Session capture](#session-capture--typed-client--mcp-server) |
 | **recorded browser workflow / RPA task** | Teach-by-demonstration / workflow recovery | `workflow-use` + Playwright | CDP, `mitmproxy`, OpenAdapt for native desktop | [Workflow recovery](#workflow-recovery--record-a-task-then-reconstruct-the-protocol) |
-| `.har` | Captured HTTP session | `fhar distill` | `fhar gen` → Bun/TS scaffold; a logged-in browser CLI's `distill` if you already have the CLI up | [Session capture](#session-capture--typed-client--mcp-server) |
+| `.har` | Captured HTTP session | `<har-recorder> distill` | `<har-recorder> gen` → Bun/TS scaffold; a logged-in browser CLI's `distill` if you already have the CLI up | [Session capture](#session-capture--typed-client--mcp-server) |
 | `Mach-O 64-bit executable arm64` / `x86_64` | macOS/iOS native | `otool` + `nm` + `radare2` | Ghidra (Mach-O loader + Swift demangler) | [Native Mach-O](#native-mach-o) |
 | `ELF 64-bit LSB executable` / `shared object` | Linux native | `radare2` or Ghidra | `nm`, `objdump -d`, `readelf -a` | [Native ELF](#native-elf) |
 | `PE32+ executable for MS Windows` | Windows native | Ghidra (PDB if present) | `radare2`, `dnSpy`/`ilspycmd` if .NET | [Native PE](#native-pe) |
@@ -122,8 +122,8 @@ The routing table is the centerpiece of this skill. Match the artifact to a row,
 | `babel` | `/opt/homebrew/bin/babel` | JS transformer; helpful for AST-level deobf |
 | `7z` | `/opt/homebrew/bin/7z` | Universal extractor (NSIS, MSI, ISO, DMG, …) |
 | `otool` / `nm` / `lipo` | `/usr/bin/` | Mach-O native tools (Xcode CLT) |
-| `fcdp` | `~/tools/fcdp/fcdp` | Default for a live logged-in tab: open / js / intercept / network. See [Acquisition](#acquisition-get-the-artifact-first). |
-| `fhar` | `~/tools/fcdp-har/fhar` | Default for HAR bodies + logout→login + `distill` / `gen`. See [Session capture](#session-capture--typed-client--mcp-server). |
+| `<browser-cli>` | `<browser-cli>` | Default for a live logged-in tab: open / js / intercept / network. See [Acquisition](#acquisition-get-the-artifact-first). |
+| `<har-recorder>` | `<har-recorder>` | Default for HAR bodies + logout→login + `distill` / `gen`. See [Session capture](#session-capture--typed-client--mcp-server). |
 | `workflow-use` | install on demand from [browser-use/workflow-use](https://github.com/browser-use/workflow-use) | Record a browser demonstration and compile it into a structured, deterministic, replayable workflow; closest open-source analogue to teach-by-demonstration automation. |
 | `Playwright` | install on demand (`npm i -D playwright` or Python package) | Cross-browser execution, DOM actions, screenshots, downloads, tracing, and request/response interception. Use as the reliable executor underneath a recovered workflow. |
 | `Chrome DevTools Protocol` | built into Chromium; use via Playwright/CDP clients | Low-level page, runtime, console, DOM, performance, and network events when DOM-only recording loses the real protocol. |
@@ -187,7 +187,7 @@ xcode-select -p
 ### Acquisition (get the artifact first)
 
 Most artifacts are already local files — route them directly. Two cases need your
-**logged-in Chrome** — use `~/tools/fcdp/fcdp` (`fcdp --help`). Reach for a logged-in browser CLI after that if you need inspect / fetch / GET-only replay.
+**logged-in Chrome** — use `<browser-cli>` (`<browser-cli> --help`). Reach for a logged-in browser CLI after that if you need inspect / fetch / GET-only replay.
 
 **Already-installed browser extension → read it from disk, no download.**
 Installed Chrome extensions are already unpacked JS+JSON — route straight as a
@@ -207,17 +207,17 @@ Same job `apkeep` does for Android. Auth is `ipatool auth login -e <apple-id>` (
 ~/tools/cfget --refresh <domain>          # once, after a human clears the interstitial in real Chrome
 ~/tools/cfget "<url>" -o artifact --expect-title "<substr the real page has>"
 ```
-Replays the real profile's `cf_clearance` + exact UA over plain HTTP. Same command latency as fcdp (both ~0.19s, measured), but fcdp needs an 8-14s settle wait after `open` and cannot enumerate at all on a site that re-challenges every new URL. Exit **3** = blocked/rate-limited, **4** = no cf_clearance yet — never read either as "the page is empty".
+Replays the real profile's `cf_clearance` + exact UA over plain HTTP. Same command latency as your browser-automation CLI (both ~0.19s, measured), but your browser-automation CLI needs an 8-14s settle wait after `open` and cannot enumerate at all on a site that re-challenges every new URL. Exit **3** = blocked/rate-limited, **4** = no cf_clearance yet — never read either as "the page is empty".
 
 **Artifact behind a login (store / vendor portal / private build) → capture the real URL.**
 ```bash
-FCDP=~/tools/fcdp/fcdp
-$FCDP open "<page-with-the-download>"          # drives your REAL, already-logged-in Chrome
-$FCDP intercept | rg -iE '\.(crx|apk|aab|ipa|wasm|jar|zip|dmg|pkg|exe|bin|fw)(\?|$)|download'
+BROWSER_CLI=<browser-cli>
+$BROWSER_CLI open "<page-with-the-download>"          # drives your REAL, already-logged-in Chrome
+$BROWSER_CLI intercept | rg -iE '\.(crx|apk|aab|ipa|wasm|jar|zip|dmg|pkg|exe|bin|fw)(\?|$)|download'
 curl -L -o artifact "<captured-url>"           # session cookies make auth'd downloads work
 ```
 If the download lives under a different Chrome profile, switch to that
-Chrome profile/window first, then re-run `$FCDP tabs` to confirm you're pointed at it.
+Chrome profile/window first, then re-run `$BROWSER_CLI tabs` to confirm you're pointed at it.
 
 **Auth'd download with a plain `curl`/`yt-dlp` (no browser drive needed) → export your real Chrome cookies, LOCAL-only.**
 ```bash
@@ -231,39 +231,39 @@ yt-dlp --cookies <domain>.cookies.txt "<url>"          # same file works for yt-
 
 When the goal is *"what API call does this logged-in web app make to do X"* (so you can drive it from a CLI), do NOT Ghidra anything and do NOT start by scraping minified JS. Climb this ladder — stop at the first rung that answers it:
 
-1. **Open-source backend routes (authoritative — read it first).** If the backend is open source (e.g. VA = `department-of-veterans-affairs/vets-api`), the route table IS the endpoint map — better than any frontend scrape. Read `config/routes.rb`. **Critically, grep for `mount <X>::Engine, at: '/path'`** and read each engine's own `routes.rb` — mounted engines hide entire route families a top-level grep misses. (2026-06-21: the VA 20-10206 submit endpoint `POST /simple_forms_api/v1/simple_forms` lived in a mounted `SimpleFormsApi::Engine`; a `/v0`-only grep "proved" no submit API existed — wrongly. The engine route was the answer.) Then read the controller + any `spec/fixtures/*.json` for the exact request-body shape.
+1. **Open-source backend routes (authoritative — read it first).** If the backend is open source (e.g. a public API repo), the route table IS the endpoint map — better than any frontend scrape. Read `config/routes.rb`. **Critically, grep for `mount <X>::Engine, at: '/path'`** and read each engine's own `routes.rb` — mounted engines hide entire route families a top-level grep misses. (2026-06-21: one submit endpoint lived in a mounted engine; a `/v0`-only grep "proved" no submit API existed — wrongly. The engine route was the answer.) Then read the controller + any `spec/fixtures/*.json` for the exact request-body shape.
    ```bash
    gh api repos/<org>/<repo>/contents/config/routes.rb --jq '.content' | base64 -d | grep -nE 'mount .*Engine|<keyword>'
    gh api repos/<org>/<repo>/contents/modules/<engine>/config/routes.rb --jq '.content' | base64 -d
    ```
 2. **Deployed frontend bundle (when backend isn't open source).** The SPA's JS references its own API paths. Capture the bundle URL via CDP, `prettier`/`webcrack` it, then `rg -oiE '"/api/[^"]+"|fetch\(|axios\.(get|post)'` for endpoint strings + method.
 3. **Live capture (ground-truth confirmation — always do this before building a mutation).** A route listed in `routes.rb` or scraped from a bundle is *capability*; a captured call is *proof of the real contract* (which params the server actually requires, header shape, CSRF, auth carriage).
-   - **`fcdp` then `fhar rec` — first** when a logged-in tab, HAR bodies, or logout→login is what you need. See [Session capture](#session-capture--typed-client--mcp-server).
-   - **`fcdp intercept` — a quick look only.** `{method, url}` and nothing else. Never write a client from it. `--secs N` is mandatory: a bare number is a **tabId**.
+   - **`<browser-cli>` then `<har-recorder> rec` — first** when a logged-in tab, HAR bodies, or logout→login is what you need. See [Session capture](#session-capture--typed-client--mcp-server).
+   - **`<browser-cli> intercept` — a quick look only.** `{method, url}` and nothing else. Never write a client from it. `--secs N` is mandatory: a bare number is a **tabId**.
    - **a logged-in browser CLI next** when inspect / anonymous fetch / GET-only capture+replay is the better tool. Load the skill and use a logged-in browser CLI's `doctor` then `inspect`/`fetch`/`capture`/`replay`.
-4. **Reuse with the user's own session.** Read-only endpoints → replay with the session cookie/token (see the cookies/`vatp` patterns). **Mutations (submit/file/pay/delete) are outward, irreversible actions → dry-run, show the exact body, get explicit per-action approval.** Never auto-fire a state-changing endpoint, and never populate a legal e-signature field (`statement_of_truth_signature` etc.) on the user's behalf.
+4. **Reuse with the user's own session.** Read-only endpoints → replay with the session cookie/token (see the cookie/token patterns). **Mutations (submit/file/pay/delete) are outward, irreversible actions → dry-run, show the exact body, get explicit per-action approval.** Never auto-fire a state-changing endpoint, and never populate a legal e-signature field (`statement_of_truth_signature` etc.) on the user's behalf.
 
-Worked example: `~/tools/example-api-cli/excli` (VA benefits read commands + the 20-10206 submit contract) was built entirely from rungs 1+3 against `vets-api` — zero binary RE.
+Worked example: `~/tools/example-api-cli/excli` (read commands + one submit contract) was built entirely from rungs 1+3 against the open-source backend — zero binary RE.
 
-**Salesforce Experience Cloud (MyLA311 and siblings).** Transport is `POST /s/sfsites/aura` + `aura://ApexActionController/ACTION$execute`. Decompile the LWC (`auraCmpDef` → `c/laCaseCreationFlow.submitRequest`), do not guess Apex param names — unknown names arrive as null and NPE. Official Android/iOS MyCommunity EXPERIENCE shells (`facade.textproto` `servers.url` = the site) have **no native submit API** — decompile the site LWC, not jadx smali. A successful insert is not a complete filing: MyLA311's GIS bind is `addressDetails` from `LA_AddressController.validateAddress`, not the form wrapper's `caseLocation`. Lat/lng-only cases (C-04342632) stay Status=New with `caseAddress: ", , CA."`. Lookup is `X11_ViewServiceRequestsController.getSearchRequests`; Socrata 2026 is `2cy6-i7zn` with the **unprefixed** casenumber. Cookie-jar replay without the live Aura CSRF is `invalid_csrf` — `fhar rec` the real tab. Catalog/submit design rules (listed ≠ fileable, empty SUCCESS = `captureFailure`, unwrap toast/`objCaseConfigWrapper`, remint IDs, named refuse) live in Pattern 36 in `/debug`.
+**Salesforce Experience Cloud (MyLA311 and siblings).** Transport is `POST /s/sfsites/aura` + `aura://ApexActionController/ACTION$execute`. Decompile the LWC (`auraCmpDef` → `c/laCaseCreationFlow.submitRequest`), do not guess Apex param names — unknown names arrive as null and NPE. Official Android/iOS MyCommunity EXPERIENCE shells (`facade.textproto` `servers.url` = the site) have **no native submit API** — decompile the site LWC, not jadx smali. A successful insert is not a complete filing: MyLA311's GIS bind is `addressDetails` from `LA_AddressController.validateAddress`, not the form wrapper's `caseLocation`. Lat/lng-only cases stay Status=New with `caseAddress: ", , CA."`. Lookup is `X11_ViewServiceRequestsController.getSearchRequests`; Socrata 2026 is `2cy6-i7zn` with the **unprefixed** casenumber. Cookie-jar replay without the live Aura CSRF is `invalid_csrf` — `<har-recorder> rec` the real tab. Catalog/submit design rules (listed ≠ fileable, empty SUCCESS = `captureFailure`, unwrap toast/`objCaseConfigWrapper`, remint IDs, named refuse) live in Pattern 36 in `/debug`.
 
 ### Session capture → typed client + MCP server
 
-**The web analog of `mimic`.** Start with `fcdp` + `fhar rec` on the real logged-in Chrome (logout→login handshake, HAR bodies, `fhar gen`). If that is the wrong shape — published files, anonymous fetch, GET-only replay — load a logged-in browser CLI and use `inspect` / `fetch` / `capture` / `replay` / `distill`.
+**The web analog of `mimic`.** Start with `<browser-cli>` + `<har-recorder> rec` on the real logged-in Chrome (logout→login handshake, HAR bodies, `<har-recorder> gen`). If that is the wrong shape — published files, anonymous fetch, GET-only replay — load a logged-in browser CLI and use `inspect` / `fetch` / `capture` / `replay` / `distill`.
 
 ```bash
-FHAR=~/tools/fcdp-har/fhar
-~/tools/fcdp/fcdp open "https://app.example.com"   # your real, already-logged-in Chrome
+HAR_REC=<har-recorder>
+<browser-cli> open "https://app.example.com"   # your real, already-logged-in Chrome
 
-$FHAR rec --secs 300          # then, BY HAND in Chrome:
+$HAR_REC rec --secs 300          # then, BY HAND in Chrome:
                               #   1. log OUT        <- captures the session teardown
                               #   2. log back IN    <- captures the auth handshake (the whole point)
                               #   3. visit every page whose data you want
                               # Ctrl-C when done; capture survives navigation.
 
-$FHAR distill session.har --md    # -> one representative call per endpoint, secrets redacted
-$FHAR distill session.har --md --host api.example.com   # scope to ONE host (see below)
-$FHAR gen     session.har         # -> ~/re/<name>-api/ : digest + HAR + PROMPT.md + Bun/TS scaffold
+$HAR_REC distill session.har --md    # -> one representative call per endpoint, secrets redacted
+$HAR_REC distill session.har --md --host api.example.com   # scope to ONE host (see below)
+$HAR_REC gen     session.har         # -> ~/re/<name>-api/ : digest + HAR + PROMPT.md + Bun/TS scaffold
 ```
 
 Then point Claude at the scaffold's `PROMPT.md` and have it write `src/client.ts`,
@@ -346,14 +346,14 @@ and strips noise headers. Read `api-digest.md`; `grep` the HAR only when the dig
 is ambiguous about a specific request.
 
 > 🔐 **A HAR of a login contains the real password and live session cookies.**
-> `fhar` chmod 600s every capture and redacts secret *values* from the digest while
+> `<har-recorder>` chmod 600s every capture and redacts secret *values* from the digest while
 > keeping the field *names* (so you still know an `Authorization` header is required).
 > Never commit, paste, share, or upload a raw `.har` — the generated `.gitignore`
 > excludes them. `--keep-secrets` exists for local debugging only.
 
-**Why `fhar` and not `fcdp intercept`:** `intercept` records `{method, url}` and
+**Why `<har-recorder>` and not `<browser-cli> intercept`:** `intercept` records `{method, url}` and
 nothing else. You cannot write a client from a URL list — you need headers, request
-bodies, response shapes, and status codes, which is what `fhar` records.
+bodies, response shapes, and status codes, which is what `<har-recorder>` records.
 
 Full playbook (multi-host sessions, SPA quirks, GraphQL, WebSocket, evicted bodies,
 what to do when the digest is thin): [`references/har-capture.md`](references/har-capture.md).
@@ -523,7 +523,7 @@ strings ipa-extracted/Payload/Foo.app/Foo | rg -iE 'https?://|api\.|sk_|AIza'
 
 Browser extensions are **always** JavaScript source. Ghidra has nothing to disassemble.
 
-> **Already installed in your Chrome?** Skip the download — read it unpacked from disk ([Acquisition](#acquisition-get-the-artifact-first)). **Behind a login / enterprise / unlisted?** Use `fcdp` (`~/tools/fcdp/fcdp`) to drive your REAL logged-in Chrome and capture the `.crx` URL, then continue below.
+> **Already installed in your Chrome?** Skip the download — read it unpacked from disk ([Acquisition](#acquisition-get-the-artifact-first)). **Behind a login / enterprise / unlisted?** Use `<browser-cli>` (`<browser-cli>`) to drive your REAL logged-in Chrome and capture the `.crx` URL, then continue below.
 
 ```bash
 # Chrome / Edge / Brave: download .crx by extension ID
@@ -798,8 +798,8 @@ When reporting RE findings, include:
 ## Out of scope (route elsewhere, don't refuse)
 
 - **Debugging a live website** (why is this page broken/slow/erroring) → `/debug`, `/chrome`, or `chrome-devtools` MCP. Not an RE problem.
-  **But** *reverse-engineering a site's private API into a client or MCP server* **is in scope** — `fcdp`/`fhar` first, a logged-in browser CLI when inspect/fetch/replay fits, then [Session capture](#session-capture--typed-client--mcp-server).
-- **Pentesting / attacking a site you don't control** → out of scope. `fhar` / `fcdp` / a logged-in browser CLI drive *your own* logged-in session against services you already have an account on, for interoperability.
+  **But** *reverse-engineering a site's private API into a client or MCP server* **is in scope** — `<browser-cli>`/`<har-recorder>` first, a logged-in browser CLI when inspect/fetch/replay fits, then [Session capture](#session-capture--typed-client--mcp-server).
+- **Pentesting / attacking a site you don't control** → out of scope. `<har-recorder>` / `<browser-cli>` / a logged-in browser CLI drive *your own* logged-in session against services you already have an account on, for interoperability.
 - **Network captures from a non-mobile app** → `tshark`/`dumpcap` (installed, Wireshark 4.6.7 CLI — GUI is the separate `wireshark-app` cask), or `mitmproxy` for HTTP(S).
 - **Source-code review of available source** → ripgrep + `/code` review mode.
 
@@ -807,14 +807,14 @@ When reporting RE findings, include:
 
 ## See also
 
-- a logged-in browser CLI skill — call **after** `fcdp`/`fhar` when inspect / fetch / GET-only replay is the better tool
+- a logged-in browser CLI skill — call **after** `<browser-cli>`/`<har-recorder>` when inspect / fetch / GET-only replay is the better tool
 - `references/har-capture.md` — **session capture playbook**: logout→login HAR, distill, typed client + MCP server; GraphQL/WebSocket/multi-host gotchas
 - `references/lldb-dynamic.md` — **dynamic native playbook**: attachability gate, unpack-and-dump, watchpoints, attach-to-PID, QEMU `gdb-remote`, and when LLDB is the wrong tool
 - `references/ghidra-deep-dive.md` — Ghidra headless flags, BSim, script writing, gotchas
 - `references/android-re.md` — Android deep-dive: **mandatory dynamic-capture playbook** (emulator + mitmproxy CA + frida unpinning + btsnoop), APK-acquisition + ABI gotchas
 - `scripts/decompile_all.py` — Ghidra post-script: dump all decompiled functions
 - `scripts/dump_strings_imports.py` — Ghidra post-script: strings + imports + exports → JSON
-- `/code` skill — calls into this skill for RE tasks; for a website use `fcdp`/`fhar` first, then a logged-in browser CLI if that fits
+- `/code` skill — calls into this skill for RE tasks; for a website use `<browser-cli>`/`<har-recorder>` first, then a logged-in browser CLI if that fits
 - `~/.beads/AGENTS.md` — task tracking conventions (use `bd` for multi-session RE projects)
 
 

@@ -26,7 +26,7 @@
 #   touch=y|n      any <link rel="apple-touch-icon"> (iOS home-screen icon)
 #
 # --strict  (2026-09-20: 8 services had shipped for months with verdict=ok and
-#            ico=404 because the warning never blocked anything — HOME-d75go)
+#            ico=404 because the warning never blocked anything)
 #            ico must be a 2xx image AND an apple-touch-icon must be declared and
 #            resolve, or the verdict is `bad`. /ship Phase 1.4b runs strict, and it
 #            runs it PRE-deploy (--html <built head> <dist|public dir>, or a local
@@ -38,7 +38,7 @@
 #   favicon-check.sh --list <file>         file of URLs (or "name url" lines)
 #   favicon-check.sh --html <file> [base]  validate a saved/rendered HTML file. base =
 #                                          https origin (icons fetched live; for auth-gated
-#                                          pages captured via fcdp) or a build dir / omitted
+#                                          pages captured via the browser CLI) or a build dir / omitted
 #                                          (icons resolved on disk next to the file — the
 #                                          PRE-DEPLOY check on dist/ or public/)
 # Output: one line per page —
@@ -67,7 +67,7 @@ def fetch(url, timeout=20, want_bytes=True):
             body = r.read(2_000_000) if want_bytes else b""
             return r.status, (r.headers.get("content-type") or "").lower(), body, r.geturl()
     except urllib.error.HTTPError as e:
-        # 401/403 pages often still carry a full <head> (tesla-fleet does) — keep the body.
+        # 401/403 pages often still carry a full <head> (some vendor portals do) — keep the body.
         try:
             body = e.read(2_000_000)
         except Exception:

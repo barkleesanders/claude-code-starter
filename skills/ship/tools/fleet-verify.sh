@@ -22,7 +22,7 @@
 #  - Param join: appends ?x= or &x= correctly so a bare URL never becomes /&x=…
 #    (tool-error-recovery #29). Cache-buster is opt-in via $FV_BUST=1.
 #  - The h1 count is STATIC (curl+grep) and INCLUDES inert <template> content —
-#    it can over-count vs the live a11y DOM (xbox-nxe: static 5, runtime 1).
+#    it can over-count vs the live a11y DOM (one site: static 5, runtime 1).
 #    Treat >1 as "confirm with a live-DOM querySelectorAll", NOT an automatic fail.
 set -uo pipefail
 
@@ -54,7 +54,7 @@ probe() {
   sectxt=$(curl -s -o /dev/null -w "%{http_code}" --max-time 12 "$base/.well-known/security.txt")
   # favicon: validate the SAME served body (auth-gated 401/302 pages still carry the head).
   # Three outcomes: ok / bad / unmeasured (non-HTML, no head, tool missing) — never fold the
-  # third into either of the first two. --strict (2026-09-20, HOME-d75go): /favicon.ico must
+  # third into either of the first two. --strict (2026-09-20): /favicon.ico must
   # be a 2xx image and an apple-touch-icon must resolve, else `bad` — the advisory ico=404
   # warn had been ignored on 8 services for months.
   local fav="unmeasured"

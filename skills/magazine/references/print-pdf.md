@@ -141,7 +141,7 @@ Add these targeted overrides when a spread contains dense content. These are pro
 }
 ```
 
-**Reference implementation:** `/Users/<user>/Desktop/ab2624-magazine.html` — the AB 2624 magazine has all 13 page types validated clean.
+**Reference implementation:** `/Users/<user>/Desktop/example-magazine.html` — the example magazine has all 13 page types validated clean.
 
 ## The `--pdf` flag
 

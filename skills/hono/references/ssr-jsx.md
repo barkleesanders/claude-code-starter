@@ -23,7 +23,7 @@ app.get('/:name', (c) => c.html(<Page name={c.req.param('name')} />))
 - Default `jsxImportSource` for the **server** is `hono/jsx`. Set it in `tsconfig.json`
   (`"jsx": "react-jsx", "jsxImportSource": "hono/jsx"`) or per-file with the pragma comment.
 
-> **GOTCHA (verified 2026-06-28, AIVA-Frontend): never write the literal `@jsxImportSource`
+> **GOTCHA (verified 2026-06-28): never write the literal `@jsxImportSource`
 > token inside a prose/JSDoc comment in a `.tsx` file.** TypeScript's pragma scanner reads
 > `@jsxImportSource` from ANY leading comment, not just a dedicated pragma line. A doc comment
 > describing the pragma (e.g. with the token wrapped in backticks for markdown) gets parsed as
@@ -68,7 +68,7 @@ const Layout = (props: SiteData) =>
 
 const Home = () => (
   <Layout title="Heritage">
-    <main><h1>Sanders–King Heritage</h1></main>
+    <main><h1>Example Heritage</h1></main>
   </Layout>
 )
 

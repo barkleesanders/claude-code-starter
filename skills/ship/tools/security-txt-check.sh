@@ -60,7 +60,7 @@ fi
 # REGISTERED ZONE (security@example.com) — a subdomain is not a zone and can never carry
 # Email Routing. Resolve the apex by walking suffixes against the CF zones list; fall
 # back to the two-label suffix when no creds are available. (Added 2026-09-10 after the
-# check demanded security@league.example.com, an address that cannot exist.)
+# check demanded a `security@` address on the subdomain, which that cannot exist.)
 if [ -n "$APEX" ] && [ "$(printf '%s' "$APEX" | tr -cd . | wc -c)" -gt 1 ]; then
   ZONE_APEX=$(python3 - "$APEX" <<'PYZ'
 import json, os, sys, urllib.request
@@ -96,7 +96,7 @@ UNMEASURED=0
 URL="${URL%/}"
 # RFC 9116 places security.txt at the ORIGIN, so reduce any path the caller passed
 # (…/login, …/reports) to scheme://host[:port] — otherwise the probe becomes
-# /login/security.txt and BLOCKs on a 404 that is not the site's (agentprofile 2026-09-20).
+# /login/security.txt and BLOCKs on a 404 that is not the site's (one API service, 2026-09-20).
 URL="$(printf '%s' "$URL" | sed -E 's#^(https?://[^/]+).*$#\1#')"
 echo "security-txt-check: $APEX  mailbox=$MAILBOX  url=$URL"
 

@@ -450,10 +450,10 @@ After quality checks pass, offer `/codex:review --background` for cross-model va
 ## Browser Testing (Required for Frontend Stories)
 
 For any story that changes UI:
-1. **If page is open in Chrome**: use `fcdp` (`~/tools/fcdp/fcdp read [tab]`) — live session, real data, the user's REAL logged-in Chrome
+1. **If page is open in Chrome**: use `<browser-cli>` (`<browser-cli> read [tab]`) — live session, real data, the user's REAL logged-in Chrome
 2. **If testing fresh**: use `agent-browser` (see Browser Automation section)
 3. Verify UI changes work as expected
-4. Take a screenshot: `~/tools/fcdp/fcdp shot [tab] [file.png]`
+4. Take a screenshot: `<browser-cli> shot [tab] [file.png]`
 
 **Visual Regression Check (MANDATORY for UI changes):**
 After deploying any UI change, verify at both viewports:

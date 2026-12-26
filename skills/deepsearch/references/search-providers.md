@@ -33,12 +33,12 @@ reachable**, never **contract correct**, until a real key returns 200.
   it — a free **independent-corroboration signal** for Phase 4 verification.
 - **Local instance (native, no container):** a Python venv at `~/tools/searxng-native/`
   (venv + a shallow `searxng-src` git checkout, ~140 MB total), launched by the LaunchAgent
-  `com.barklee.searxng-native` (`python -m searx.webapp`, RunAtLoad + KeepAlive). It binds a
+  `com.example.searxng-native` (`python -m searx.webapp`, RunAtLoad + KeepAlive). It binds a
   **fixed** `127.0.0.1:8888`, so `SEARXNG_URL` in `~/.config/websearch/keys.json` never rots —
   the container's per-restart IP churn is gone. Config lives at
   `~/tools/searxng-native/settings.yml` (`SEARXNG_SETTINGS_PATH`), which MUST keep
   `search.formats: [html, json]` or the JSON API dies. KeepAlive restarts it after a crash or
-  login; to force a restart: `launchctl kickstart -k gui/$(id -u)/com.barklee.searxng-native`.
+  login; to force a restart: `launchctl kickstart -k gui/$(id -u)/com.example.searxng-native`.
 - **Public instances will not work:** `format=json` must be in `search.formats` in
   `settings.yml`, and public instances disable it. The docs say that returns `403`; in
   practice `searx.be` answers **`200` with HTML**, so the adapter treats an HTML body as the

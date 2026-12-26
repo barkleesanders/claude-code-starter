@@ -203,8 +203,8 @@ This skill follows the progressive-disclosure pattern (same as `/code`): the ent
 - `/design here's a site I love: https://…` → **Hallmark `study`** (extract DNA — never copies pixels; refuses template-marketplace URLs)
 - `/design create a design system for example.org` → Phase 0 → **Hallmark** for the DNA + `design.md` → `code-implementation.md` to wire the tokens
 - `/design generate a hospital ledger landing page **in Stitch**` → Phase 0 → Stitch mode (explicit opt-in) → `generate_screen_from_text`
-- `/design a settings screen for the AIVA iOS app` → Phase 0 → **Phase 0.5 BINDING** (re-read HIG *Settings* + *Modality* live) → Hallmark, then print the HIG gate checklist
-- `/design add a drag-to-dismiss bottom sheet to the AIVA Capacitor app` → Phase 0 → Phase 0.5 BINDING → `apple-design` (velocity handoff, rubber-band, spring) + `animate` RECIPES drag-to-dismiss + `mobile-native` Baseline → `review-animations` before done
+- `/design a settings screen for your iOS app` → Phase 0 → **Phase 0.5 BINDING** (re-read HIG *Settings* + *Modality* live) → Hallmark, then print the HIG gate checklist
+- `/design add a drag-to-dismiss bottom sheet to your Capacitor app` → Phase 0 → Phase 0.5 BINDING → `apple-design` (velocity handoff, rubber-band, spring) + `animate` RECIPES drag-to-dismiss + `mobile-native` Baseline → `review-animations` before done
 - `/design show me three directions for the pricing page` → Phase 0 with 3 named directions → **`prototype`** picker → promote the winner → Hallmark gates
 - `/design what should I use for toasts in this repo` → `pick-ui-library` (Sonner) → `ask-sonner` for wiring
 - `/design` (no context) → ask what they're designing, then route (almost always Hallmark)

@@ -34,7 +34,7 @@ toward workflows that matter rather than CRUD wrappers.
 
 9. **Square**: Square isn't just a POS system. It's a foot traffic sensor. Transaction timestamps and amounts map customer behavior patterns that no survey captures.
 
-10. **Plaid**: Plaid isn't just a banking connector. It's a financial behavior classifier. Transaction categorization patterns reveal spending personalities that credit scores miss.
+10. **A bank-data aggregator**: It isn't just a banking connector. It's a financial behavior classifier. Transaction categorization patterns reveal spending personalities that credit scores miss.
 
 ### Infrastructure
 

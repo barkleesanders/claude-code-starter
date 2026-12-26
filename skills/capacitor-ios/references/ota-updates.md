@@ -19,7 +19,7 @@ account is missing.
    npm i @capgo/capacitor-updater
    npx cap sync ios
    npx @capgo/cli@latest login <API_KEY>
-   npx @capgo/cli@latest app add com.improvebayarea.app   # register the app
+   npx @capgo/cli@latest app add com.example.app   # register the app
    ```
 2. Create a channel (e.g. `production`) and set the app to auto-update from it. Follow the
    exact current commands from the `capgo-release-workflows` skill (don't hardcode flags

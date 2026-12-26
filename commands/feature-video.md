@@ -223,8 +223,8 @@ rclone ls r2:kieran-claude/pr-videos/pr-[number]/
 
 Public URLs (R2 with public access):
 ```
-Video: https://pub-4047722ebb1b4b09853f24d3b61467f1.r2.dev/pr-videos/pr-[number]/feature-demo.mp4
-Preview: https://pub-4047722ebb1b4b09853f24d3b61467f1.r2.dev/pr-videos/pr-[number]/feature-demo-preview.gif
+Video: https://<your-public-bucket>.r2.dev/pr-videos/pr-[number]/feature-demo.mp4
+Preview: https://<your-public-bucket>.r2.dev/pr-videos/pr-[number]/feature-demo-preview.gif
 ```
 
 </upload_video>
@@ -254,7 +254,7 @@ If the PR already has a video section, replace it. Otherwise, append:
 
 Example:
 ```markdown
-[![Feature Demo](https://pub-4047722ebb1b4b09853f24d3b61467f1.r2.dev/pr-videos/pr-137/feature-demo-preview.gif)](https://pub-4047722ebb1b4b09853f24d3b61467f1.r2.dev/pr-videos/pr-137/feature-demo.mp4)
+[![Feature Demo](https://<your-public-bucket>.r2.dev/pr-videos/pr-137/feature-demo-preview.gif)](https://<your-public-bucket>.r2.dev/pr-videos/pr-137/feature-demo.mp4)
 ```
 
 **Update the PR:**

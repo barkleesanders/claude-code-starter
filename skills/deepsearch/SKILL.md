@@ -23,7 +23,7 @@ description: "Deep multi-source research on a topic across a 10-provider search 
 
 ❌ **Don't use when:**
 - A single fact lookup will do → use the built-in `WebSearch` tool (faster, one round-trip)
-- A more specific skill owns the domain → `/seo-audit`, `doge-service` (gov accountability), `get_code_context_exa` for pure code questions
+- A more specific skill owns the domain → `/seo-audit`, a government-accountability skill, `get_code_context_exa` for pure code questions
 - The user wants action taken (filing, emailing), not information
 
 ## Available providers (the user's keys — verified configured)
@@ -43,7 +43,7 @@ for p in searxng linkup parallel youcom tavily brave jina exa tinyfish marginali
 done
 ```
 If searxng is DEAD, kick the native service:
-`launchctl kickstart -k gui/$(id -u)/com.barklee.searxng-native` — it binds a fixed
+`launchctl kickstart -k gui/$(id -u)/com.example.searxng-native` — it binds a fixed
 `127.0.0.1:8888`, so `SEARXNG_URL` never needs re-resolving. To add or replace any provider key:
 `~/tools/websearch/add-key.sh <provider>` (hidden prompt; stores the key, then live-verifies it).
 
@@ -60,7 +60,7 @@ If searxng is DEAD, kick the native service:
 | **TinyFish** | independent web index; geo/lang; news/recency | `websearch -p tinyfish` **or** auto via stack (key via `tinyfish auth` / `TINYFISH_API_KEY`) |
 | **Marginalia** | **keyless**; independent crawler of the small/non-commercial web — real second source, not a mirror | `websearch -p marginalia` |
 
-**How the order is chosen** (measured 2026-09-28, 60 queries — `~/projects/searxng-research-harness/bench/bench2.py`):
+**How the order is chosen** (measured 2026-09-28, 60 queries):
 
 1. **Intent is guessed** from the query: `fresh` (news/latest/today), `code` (errors, `foo()`),
    `facts` (what/who/when/how many), else `general`. Force it with `--intent`.
@@ -79,7 +79,7 @@ If searxng is DEAD, kick the native service:
 
 Full per-provider cheatsheet + when to force which one: `references/search-providers.md`.
 
-**Company due diligence?** When the target is a company/VC/firm whose legitimacy or claims need checking ("who are these guys", "did they really raise", "is this legit"), load `references/company-dd-prompt.md` — a field-tested 9-track prompt (identity/age, entity registry, SEC/FINRA/IAPD, money-claims math, people, portfolio forensics, ad-solicitation, adverse media, reporting map) with verified endpoints and fcdp recipes for the bot-walled sources.
+**Company due diligence?** When the target is a company/VC/firm whose legitimacy or claims need checking ("who are these guys", "did they really raise", "is this legit"), load `references/company-dd-prompt.md` — a field-tested 9-track prompt (identity/age, entity registry, SEC/FINRA/IAPD, money-claims math, people, portfolio forensics, ad-solicitation, adverse media, reporting map) with verified endpoints and browser-CLI recipes for the bot-walled sources.
 
 ## The Six-Phase Method
 
@@ -158,13 +158,13 @@ generic handler misfiring, **not** an auth problem (there is no auth).
 agency distribution ladder, an oversight roster. Skip it for ordinary topic research.
 
 Load **`~/.claude/skills/shared/verified-contact-network.md`** before searching. A contact list is
-the one artifact where a fabrication is invisible until it matters: `jsmith@cityofx.gov` looks
+the one artifact where a fabrication is invisible until it matters: `jsmith@example.org` looks
 exactly like a verified address, and "I notified the City" becomes false in a filing.
 
 The short form:
 1. **Resolve the domain first** — read `curl -w '%{url_effective}'`, not just the status. Orgs move
-   and squatters follow the abandoned domain (measured: `cortlandstandard.net` now serves
-   `mainsuper33.com`; `cortland.org` → `cortlandny.gov`). When two live domains publish the same
+   and squatters follow the abandoned domain (measured: `oldcity-news.example` now serves
+   `unrelated-squatter.example`; `city.example.org` → `citygov.example.gov`). When two live domains publish the same
    person, send to **both**.
 2. **Enumerate from the org's own inventory** (sitemap, Phase 1.5) — and prefer a structured staff
    directory over prose pages. ⚠️ On CivicPlus-style municipal CMSes the slug is **not validated
@@ -177,30 +177,6 @@ The short form:
 
 Also: **the Decay Rule bites contact lists hardest** — re-verify every row on every ship,
 unconditioned on the diff, and never collapse two role-holders who share a surname into one person.
-
-### Phase 1.8 — Buying something? Check the Exchange (shopmyexchange.com) FIRST (conditional)
-
-**Fires whenever the research is about purchasing a product** — "best X to buy", "where's the
-cheapest Y", price comparisons, "should I get A or B", any deliverable that ends in a cart.
-Skip for non-purchase research.
-
-the user is an eligible Exchange shopper (veteran). **The Army & Air Force Exchange
-(`https://www.shopmyexchange.com`) charges NO sales tax and ships free** — the site declares
-both (`noSalesTax`, `freeShipping`) — so a listing there beats an equal or slightly lower
-sticker price elsewhere once tax is added. Reference the user gave:
-`https://www.shopmyexchange.com/product/3965987` (verified HTTP 200, 2026-09-13).
-
-1. Search the Exchange for the item alongside Amazon/B&H/etc. — never omit it from a price table.
-   The product pages are a JS SPA: `curl` returns no product data. Use Exa crawl / `WebFetch`
-   on the search URL, or `/chrome` (`~/tools/fcdp/fcdp open`) for the rendered price.
-2. Compare **landed price**: sticker + sales tax + shipping. Put a "Tax" column in the table;
-   the Exchange row is \$0 tax by design.
-3. Also check **Exchange price-match** ("We'll match it") and MILITARY STAR promos before
-   concluding a competitor is cheaper.
-4. Same logic for other veteran-eligible tax-advantaged channels when relevant
-   (NEX `mynavyexchange.com`, VA Canteen `shopvcs.va.gov`) — enumerate them; don't assume.
-5. Three outcomes for the Exchange row: `found @ $` / `not stocked (searched, 0 results)` /
-   `could not measure (bot-block / JS not rendered)` — never collapse the last two.
 
 ### Phase 1.9 — "How fast / how much better than a human?" Measure the clock, source the baseline (conditional)
 
@@ -218,14 +194,14 @@ Both halves of the ratio are claims, and each has its own failure mode:
 2. **The denominator is sourced, never invented.** A human-baseline number you did not measure
    is a fabrication with a plausible shape. Find a published figure from a practitioner or
    firm and quote it with URL + retrieved-date, labelled as *their published expectation*.
-   Worked example (2026-09-20): "in most cases, it takes at least 26 hours of research over
-   3–4 months to identify the biological family" — progenealogists.com/reference, which
+   Worked example (2026-09-20): "in most cases, it takes at least N hours of research over
+   several months" — example.com/reference, which
    WebFetch 403'd and `agent-browser read` returned. If no such figure exists, say the
    comparison is uncomputable rather than picking a number (the "Compared to What?" rule).
 3. **Compare like with like and say which.** Billed hours vs calendar time vs effort are
-   three different ratios. 26 h wall clock vs "26 h over 3–4 months" is a time-to-result
+   three different ratios. N h wall clock vs "N h over several months" is a time-to-result
    comparison, not an effort comparison; the report must name which one it is.
-4. **Never inflate the numerator's product.** A "working identification" is not a proven
+4. **Never inflate the numerator's product.** A "working answer" is not a proven
    one; a draft is not a sent message; a staged order is not an order. Count only what the
    artifacts show, with the same confidence label the underlying work carries.
 
@@ -240,10 +216,8 @@ websearch "<query variation>" -n 8 --json
 strip to the first `{`. And probe the stack before trusting an empty result: searxng and
 marginalia were both DEAD on 2026-09-18 while `websearch keys` showed them configured.
 
-**Genealogy-shaped question (a person, a record, a vital event, a DNA match)?** Load
-`/autoresearch-genealogy` and use its measured instrument table (cookie-authed `fsapi`/`gen23`,
-NUMIDENT collection ids, the FamilySearch paging ceiling, the JP2/page-image rule) instead of
-fanning out on web search: the record custodians are the primary source, and web search
+**Record-shaped question (a specific record or registry entry)?** Query the record custodian
+first instead of fanning out on web search: custodians are the primary source, and web search
 finds only what an aggregator chose to index.
 
 - Vary phrasing per query (describe the ideal page, not just keywords).
@@ -265,22 +239,22 @@ Snippets lie and truncate. For every source that will back a claim, **read the r
 
 - `mcp__exa__crawling_exa` with the URL(s) — clean markdown, batch multiple URLs in one call. **Preferred for depth.**
 - `WebFetch <url> "<question>"` — when you need one specific answer from a known page.
-- `agent-browser read <url>` — **the first rung after a WebFetch 403.** Fresh anonymous fetch, no Chrome launch, no consent prompt. Measured 2026-09-20: WebFetch on progenealogists.com/reference returned 403 "response body was not retrieved"; `agent-browser read` returned the full page, including the one sentence the report needed. Cheaper than fcdp and needs no tab; try it before the WAF ladder below. A real 404/410 is still gone.
+- `agent-browser read <url>` — **the first rung after a WebFetch 403.** Fresh anonymous fetch, no Chrome launch, no consent prompt. Measured 2026-09-20: WebFetch on example.com/reference returned 403 "response body was not retrieved"; `agent-browser read` returned the full page, including the one sentence the report needed. Cheaper than the browser CLI and needs no tab; try it before the WAF ladder below. A real 404/410 is still gone.
 - `websearch "<url>" -p jina --json` — Jina reader fallback for a stubborn page (Jina was DOWN 2026-08-27; check first).
 - `tinyfish fetch content get <url> [url…]` — optional TinyFish content extract when Jina/Exa crawl are thin (still prefer Exa crawl as primary depth).
-- **⚠️ WebFetch `403 Forbidden` / "response body not retrieved" / auth-required is usually a WAF bot-block, NOT a dead page (verified 2026-07-07 on health.ny.gov).** The page renders fine in a real browser — datacenter/fetcher IPs get blocked, so `.gov`/`.state`/enterprise sites 403 the tool while a human sees it load. **Do NOT treat this as "couldn't get it" and stall.** If the block is **Cloudflare** (body contains "Just a moment" / "security verification"), try **`~/tools/cfget`** FIRST — browserless, at the network floor, parallelisable, and it works on sites that re-challenge every new URL where `/chrome` cannot at any speed (see the cfget rung below). Otherwise **fall through to `/chrome`** (real logged-in Chrome, bypasses the WAF): `~/tools/fcdp/fcdp open "<url>"` → `~/tools/fcdp/fcdp js "<extraction JS>"` (full path — fcdp isn't on PATH in the agent shell). fcdp also runs the page's JS, so it reads interactive/JS-rendered tools a raw fetch can't (e.g. selecting a county in NYSDOH's "Find A Health Home By County" map to pull the result). Try `websearch -p jina`/Exa crawl first (cheaper), but a 403/bot-block is a legitimate reason to jump straight to `/chrome`. Distinguish it from a real `404`/`410` (page genuinely gone — don't browser-retry that).
+- **⚠️ WebFetch `403 Forbidden` / "response body not retrieved" / auth-required is usually a WAF bot-block, NOT a dead page (verified 2026-07-07 on a state `.gov` site).** The page renders fine in a real browser — datacenter/fetcher IPs get blocked, so `.gov`/`.state`/enterprise sites 403 the tool while a human sees it load. **Do NOT treat this as "couldn't get it" and stall.** If the block is **Cloudflare** (body contains "Just a moment" / "security verification"), try **`~/tools/cfget`** FIRST — browserless, at the network floor, parallelisable, and it works on sites that re-challenge every new URL where `/chrome` cannot at any speed (see the cfget rung below). Otherwise **fall through to `/chrome`** (real logged-in Chrome, bypasses the WAF): `<browser-cli> open "<url>"` → `<browser-cli> js "<extraction JS>"` (full path — the browser CLI isn't on PATH in the agent shell). the browser CLI also runs the page's JS, so it reads interactive/JS-rendered tools a raw fetch can't (e.g. selecting a county in a state health department's lookup map to pull the result). Try `websearch -p jina`/Exa crawl first (cheaper), but a 403/bot-block is a legitimate reason to jump straight to `/chrome`. Distinguish it from a real `404`/`410` (page genuinely gone — don't browser-retry that).
 - **⚡ A 403 on a Cloudflare-protected site — try `~/tools/cfget` BEFORE escalating to `/chrome`.** Once a human has cleared the interstitial *once* in real Chrome, Chrome holds a `cf_clearance` cookie. That cookie + the **exact** User-Agent that earned it + the same egress IP is all Cloudflare needs — so you can go back to plain HTTP and skip the browser entirely. `cfget` does the whole thing:
   ```bash
   ~/tools/cfget --refresh <domain>            # once, after the user clears the challenge in Chrome
   ~/tools/cfget "<url>" -o out.html --expect-title "<substring the real page must have>"
   ```
-  Exit codes: **0** ok · **3** blocked/rate-limited · **4** no `cf_clearance` (ask the user to clear it once) · **5** empty. Why this rung exists: **the win is CAPABILITY, not raw speed** — measured 2026-09-02, cfget 0.19s vs `fcdp open`+`js` 0.19s, identical command latency, because fcdp returns before the page loads. What differs is that fcdp then needs an 8-14s settle wait, and on a site that **re-challenges every new URL** (congress.gov does) a multi-query enumeration is impossible at any speed. cfget's 0.19s is one HTTPS round-trip — i.e. at the floor, no headroom left.
+  Exit codes: **0** ok · **3** blocked/rate-limited · **4** no `cf_clearance` (ask the user to clear it once) · **5** empty. Why this rung exists: **the win is CAPABILITY, not raw speed** — measured 2026-09-02, cfget 0.19s vs `<browser-cli> open`+`js` 0.19s, identical command latency, because the browser CLI returns before the page loads. What differs is that the browser CLI then needs an 8-14s settle wait, and on a site that **re-challenges every new URL** (congress.gov does) a multi-query enumeration is impossible at any speed. cfget's 0.19s is one HTTPS round-trip — i.e. at the floor, no headroom left.
 
   **⚠️ THREE OUTCOMES, NEVER TWO — a throttle can render as a normal page.** congress.gov answers HTTP **429** with its **homepage**, 343 KB, a normal `<title>`, and zero results. That is byte-for-byte indistinguishable from "your search found nothing" unless you check. This is the Negative-Result Rule applied to a WAF: `ok` / `blocked-or-throttled` / `genuinely-empty`. Always pass `--expect-title` so `cfget` can catch the silent-throttle case and back off instead of handing you a false zero. Verified 2026-09-02: a phrase search that returned 16 results returned "0" eight seconds later, purely from rate-limiting.
 
   Two things that silently break it: a **guessed User-Agent** (`cf_clearance` is bound to the exact UA — `cfget` refuses to guess rather than 403 mysteriously), and **firing queries back-to-back** (space them ~8-10s; `cfget` retries with exponential backoff).
 
-- Escalation ladder (global rule): `WebSearch`/`WebFetch` → `websearch`/Exa crawl (`mcp__exa__web_search_advanced_exa` + `mcp__exa__crawling_exa`) → (**on a 403/bot-block or JS-rendered page →** `/chrome` via `~/tools/fcdp/fcdp`, per the note above) → captured-API replay via `~/tools/fcdp-api/fapi` / `fhar` → (**walled/structured data none of those return →** `monid discover`, Phase 3.4 — paid, gap-filler only) → **STOP and ask** before driving a live browser for anything auth-walled or interactive-with-side-effects. Don't jump to a browser for an ordinary readable page. The unbrowse MCP is UNINSTALLED — do not route through it.
+- Escalation ladder (global rule): `WebSearch`/`WebFetch` → `websearch`/Exa crawl (`mcp__exa__web_search_advanced_exa` + `mcp__exa__crawling_exa`) → (**on a 403/bot-block or JS-rendered page →** `/chrome` via `<browser-cli>`, per the note above) → captured-API replay via a captured-API replay tool → (**walled/structured data none of those return →** `monid discover`, Phase 3.4 — paid, gap-filler only) → **STOP and ask** before driving a live browser for anything auth-walled or interactive-with-side-effects. Don't jump to a browser for an ordinary readable page. The unbrowse MCP is UNINSTALLED — do not route through it.
 
 ### Phase 3.4 — Walled / structured data? `monid discover` BEFORE declaring it inaccessible (conditional)
 
@@ -295,9 +269,9 @@ hundreds of hosted scrapers/APIs (Apify actors and others) behind one `discover 
 run → poll` interface. Runs are **paid per result from the user's Monid balance**, so it is a
 *gap-filler*, never the default — Monid's own precedence rule, which we keep:
 
-1. **the user's own tools first, at \$0** — `/chrome` (`~/tools/fcdp/fcdp`, real logged-in
+1. **the user's own tools first, at \$0** — `/chrome` (`<browser-cli>`, real logged-in
    Chrome reads X/LinkedIn/Instagram directly), a logged-in browser CLI / `/chromeapi` (captured-API
-   replay), dedicated MCPs (`capitoltrades`, `robinhood`, `healthdata`, Exa), the ten
+   replay), dedicated MCPs (`healthdata`, Exa), the ten
    `websearch` providers. If one of these can do it, do NOT spend Monid balance.
 2. **Then Monid**, and only for what those genuinely can't reach or can't reach at the needed
    volume — say so in the report ("via Monid/<provider>/<endpoint>, $cost").
@@ -357,8 +331,8 @@ For a broad topic, fan Phase 2–3 across **parallel subagents** (Agent tool / E
 - **No exhaustive or negative claim about a site from search results alone.** "They don't mention X", "they only offer A and B", "there is no page about Y" are claims about the *complete set*. Search results are a sample; back these with the sitemap (Phase 1.5) or an equivalent full enumeration, or state them as "not found in what I searched" — which is a different, weaker, honest claim.
 - **Respect the escalation ladder** — don't open a live browser without asking; `websearch` + Exa crawl handle the vast majority.
 - **A speed or savings claim carries a measured numerator and a sourced denominator** (Phase 1.9). No human-baseline number that you did not find on a cited page; no elapsed time that you did not read off a timestamp.
-- **Primary custodians beat search for records.** A vital record, a court index, a census sheet, a DNA share percentage: read it from the custodian's own API or page image, not from an aggregator's index of it. Route through `/autoresearch-genealogy` for person/record questions.
-- **Provider failover is automatic** across all ten. Exit **3** = every provider failed → fall back to the built-in `WebSearch` tool rather than stalling. Exit **4** (no keys) is now effectively unreachable, since marginalia is keyless — so a bare exit 3 with searxng in the attempts list usually means *the native searxng service is down*, not that the web is unreachable. Kick it: `launchctl kickstart -k gui/$(id -u)/com.barklee.searxng-native`.
+- **Primary custodians beat search for records.** A registry entry, a court index, a filing: read it from the custodian's own API or page image, not from an aggregator's index of it.
+- **Provider failover is automatic** across all ten. Exit **3** = every provider failed → fall back to the built-in `WebSearch` tool rather than stalling. Exit **4** (no keys) is now effectively unreachable, since marginalia is keyless — so a bare exit 3 with searxng in the attempts list usually means *the native searxng service is down*, not that the web is unreachable. Kick it: `launchctl kickstart -k gui/$(id -u)/com.example.searxng-native`.
 - **Never hardcode TinyFish (or any) API keys** in the skill, reports, or commits. Use `tinyfish auth` / `TINYFISH_API_KEY` / env only. Do **not** default to `tinyfish agent` browser automation for ordinary research — stay on the search/fetch ladder.
 
 ## Quick reference
@@ -370,7 +344,7 @@ curl -sL https://<host>/sitemap.xml | grep -o '<loc>[^<]*' | sed 's|<loc>||' | h
 
 websearch keys                              # which of the 10 are configured (NOT which work)
 ~/tools/websearch/add-key.sh <provider>     # paste a key (hidden), stores + LIVE-VERIFIES it
-launchctl kickstart -k gui/$(id -u)/com.barklee.searxng-native   # kick native searxng (fixed :8888)
+launchctl kickstart -k gui/$(id -u)/com.example.searxng-native   # kick native searxng (fixed :8888)
 websearch "<query>" -n 8 --json             # stacked search w/ failover (primary)
 websearch "<query>" -p tinyfish --json      # force TinyFish
 websearch "<query>" -p exa --json           # force one provider

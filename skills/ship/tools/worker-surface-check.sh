@@ -7,7 +7,7 @@
 # (half-provisioned, 522, zone security can't apply) for missing
 # TLS/HSTS/Always-HTTPS/security.txt — 7 workers were flagged within hours of
 # the 2026-07-06 deploys. Worse, a custom-domain worker with workers.dev
-# enabled serves a FULL UNPROTECTED DUPLICATE of prod (AIVA's twin did).
+# enabled serves a FULL UNPROTECTED DUPLICATE of prod (the app's twin did).
 # `wrangler deploy` does NOT disengage an already-enabled subdomain even when
 # the config says workers_dev:false (observed on wrangler 4.104) — only the
 # API POST does. This probe closes that gap at ship time, before the alert
@@ -22,7 +22,7 @@ cd "$DIR" 2>/dev/null || { echo "usage: $0 <repo-dir> [--apply]"; exit 1; }
 
 # NOTE (2026-07-27): this reads the SOURCE config. Repos using @cloudflare/vite-plugin
 # actually DEPLOY from dist/<uuid>/wrangler.json via the .wrangler/deploy/config.json
-# redirect ("Using redirected Wrangler configuration" on every deploy). Verified for AIVA:
+# redirect ("Using redirected Wrangler configuration" on every deploy). Verified for the app:
 # the two agree on name/preview_urls/workers_dev/cache, so this check is NOT currently
 # mis-reading anything -- only `main` differs. It becomes wrong if the plugin ever drops or
 # rewrites a field this script inspects. To read the deployed config instead:

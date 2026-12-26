@@ -68,8 +68,8 @@ has_script=$(node -e 'try{const p=require("./package.json");process.stdout.write
 if [ "$has_script" = "y" ]; then
   # The probe lives in tests/, so resolve from THERE, not only from the repo root:
   # a checkout under ~/projects finds ~/node_modules/playwright by the ancestor walk,
-  # a worktree under /tmp or .claude/worktrees does not (2026-09-20, improvecortland +
-  # diy-fax worktrees reported "unresolvable" with a valid tests/node_modules symlink).
+  # a worktree under /tmp or .claude/worktrees does not (2026-09-20, two
+  # app worktrees reported "unresolvable" with a valid tests/node_modules symlink).
   # "Resolves" is not enough: ~/node_modules/playwright resolved fine and then died
   # with "run npx playwright install" — the check must prove the browser is present.
   pw_launchable() { node -e 'import("playwright").then(m=>{require("fs").accessSync(m.chromium.executablePath());process.exit(0)}).catch(()=>process.exit(1))' >/dev/null 2>&1; }

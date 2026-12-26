@@ -96,7 +96,7 @@ kill %1 %2 2>/dev/null    # emulator + mitmdump
    translation for many apps); (c) `apkeep` with `--arch` if the source honors it.
 2. **APK acquisition is the usual hard wall.** `apkeep 1.0.0`'s APKPure backend **silently
    returns nothing** (their API drifted); apkcombo 404s / JS-gates the final link; APKPure
-   and the direct CDN are **Cloudflare-403** to `curl` and even stall `fcdp` real-Chrome on
+   and the direct CDN are **Cloudflare-403** to `curl` and even stall `<browser-cli>` real-Chrome on
    the challenge; F-Droid/Huawei don't carry proprietary US gov apps. **Reliable routes:**
    (a) **Play Store on the `pixel_test` AVD** (needs the user's Google login once — then
    `adb shell pm path <pkg>` → `adb pull` the APK, and you can extract resources even if you
@@ -168,25 +168,25 @@ token to drive its API from a CLI, but the device path is blocked** (PairIP won'
 sideloaded, Play image can't root, /data is FBE-encrypted, backup neutered). Don't fight the
 device — mint the token **device-free** via Google's OIDC implicit flow, because Firebase
 Google sign-in is just `signInWithIdp` under the hood. Verified end-to-end 2026-08-01 on
-Solve SF (`com.woahfinally.solvesf`).
+A third-party 311 client (`com.example.client`).
 
 **1. Extract 3 values from the APK** (`apktool d -s base.apk` → `res/values/strings.xml`, or google-services):
    - `google_api_key` (Firebase apiKey), `project_id` → authDomain = `<project_id>.firebaseapp.com`
    - the **web OAuth client** = the `oauth_client` with the sender-id prefix, form
      `<SENDER_ID>-xxxx.apps.googleusercontent.com` (grep the APK: `[0-9]{12}-[a-z0-9]+\.apps\.googleusercontent\.com`).
 
-**2. Open this URL in the user's logged-in Chrome (`fcdp open`):**
+**2. Open this URL in the user's logged-in Chrome (`<browser-cli> open`):**
 ```
-https://accounts.google.com/o/oauth2/v2/auth?client_id=<WEB_CLIENT>&redirect_uri=https%3A%2F%2F<PROJECT>.firebaseapp.com%2F__%2Fauth%2Fhandler&response_type=id_token&scope=openid%20email&nonce=<rand32hex>&state=<rand16hex>&prompt=consent&login_hint=<user@gmail.com>
+https://accounts.google.com/o/oauth2/v2/auth?client_id=<WEB_CLIENT>&redirect_uri=https%3A%2F%2F<PROJECT>.firebaseapp.com%2F__%2Fauth%2Fhandler&response_type=id_token&scope=openid%20email&nonce=<rand32hex>&state=<rand16hex>&prompt=consent&login_hint=<user@example.com>
 ```
 `login_hint` skips the account chooser. If a chooser appears anyway, its rows are plain DIVs
-that `fcdp click` won't match — click the **jsaction-carrying** element via raw CDP:
-`fcdp raw <tab> Input.dispatchMouseEvent '{"type":"mousePressed","x":X,"y":Y,"button":"left","buttons":1,"clickCount":1}'` (+ mouseReleased).
+that `<browser-cli> click` won't match — click the **jsaction-carrying** element via raw CDP:
+`<browser-cli> raw <tab> Input.dispatchMouseEvent '{"type":"mousePressed","x":X,"y":Y,"button":"left","buttons":1,"clickCount":1}'` (+ mouseReleased).
 
 **3. Read the Google id_token straight from the redirect fragment.** It lands on
 `https://<PROJECT>.firebaseapp.com/__/auth/handler#...&id_token=...` — that page shows a
 harmless **"Unable to process request due to missing initial state"** error; the token is in
-the URL regardless: `fcdp js <tab> "new URLSearchParams(location.hash.slice(1)).get('id_token')"`.
+the URL regardless: `<browser-cli> js <tab> "new URLSearchParams(location.hash.slice(1)).get('id_token')"`.
 
 **4. Verify + exchange for a Firebase refreshToken:**
 ```bash
@@ -214,7 +214,7 @@ backends **key their own data on a backend userUUID that is NOT the Firebase
 localId**. The app makes a **registration/login call right after Google sign-in**
 that maps `googleID → backend userUUID` and creates the user row. Skip it and
 lightly-authed endpoints (presigned-URL, public reads) work while **any
-user-scoped write silently 404s** — e.g. Solve SF `/submit` → `404 {"error":"Invalid"}`
+user-scoped write silently 404s** — e.g. the example client `/submit` → `404 {"error":"Invalid"}`
 even though auth, headers, and body were byte-perfect. The tell: the failing
 endpoint is a *write keyed on userUUID*, the token itself is fine (other calls
 200), and the error is a bare app-level "Invalid"/"not found", not a 401/403.
@@ -224,7 +224,7 @@ Find it by grepping the decompile for the sign-in screen's backend POST:
 grep -rhoE 'execute-api[^"]*/prod/[a-z-]+' jadx/ | sed 's#.*/prod/##' | sort -u   # enumerate ALL routes
 grep -rln 'login-android-user\|create-user\|register\|signin' jadx/sources/**/screens/  # the sign-in call
 ```
-Read its request (body fields + response). Solve SF (`GoogleLoginScreenKt`):
+Read its request (body fields + response). The example client (`GoogleLoginScreenKt`):
 `POST /prod/login-android-user` `{idToken, isGoogleSign:true}` (+ x-api-key +
 `Authorization: Bearer <idToken>`) → `{userUUID, googleID, ...}`. **That
 `userUUID` is what every subsequent data/submit call must send** — store it, not

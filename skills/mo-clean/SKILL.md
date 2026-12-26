@@ -36,7 +36,7 @@ iOS backups, orphan dotfiles, broken login items, and project build artifacts.
 **Run it BEFORE any `mo purge` / `mo clean` and after any `mo update`.** Upstream mole (≤1.50.0) has a hole:
 `mo purge` deletes via `safe_remove`, which honors `is_path_whitelisted` — but **only `bin/clean.sh` ever loads
 `~/.config/mole/whitelist`; `bin/purge.sh` never does**, so during purge the whitelist protects NOTHING. On
-2026-08-13 purge deleted `~/projects/diy-fax-worker/node_modules` (broke the FAX-policy send path) and
+2026-08-13 purge deleted `~/projects/<your-worker>/node_modules` (broke that project's send path) and
 `~/claude-hud/dist` (broke the statusline). The script maintains three layers idempotently: whitelist entries
 for the protected set, `~/claude-hud` removed from purge scan roots (line removals stick — rediscovery only
 fires on an EMPTY purge_paths), and a marker-tagged patch making purge.sh load the whitelist. **`mo update`
@@ -144,7 +144,7 @@ What tonight (2026-07-14, 47.34GB freed) taught about the selection screen:
 - ⚠️ **"Regenerable" ≠ safe when a launchd service depends on it at RUNTIME.** Purging `node_modules` from a project that
   backs a `KeepAlive` LaunchAgent doesn't cost "one `npm install`" — it puts that agent into a silent infinite crash-loop
   that respawns forever and can write a multi-GB log before anyone notices. **Real case (found 2026-07-26):**
-  `~/quick/services/node_modules` was gone, so `com.quick.services` crash-looped on `Cannot find package 'hono'`
+  `~/services/node_modules` was gone, so `com.example.services` crash-looped on `Cannot find package 'hono'`
   **3,343,284 times → 71 MB log**. Nothing surfaced it; the service was simply dead.
   **Before confirming a purge, cross-check the selection against active agents:**
   ```bash
@@ -249,7 +249,7 @@ step in this skill that looks inside `~/.Trash`, so it is what proves the remova
 
 ## Browser sweep — remove leftover browser junk, protect the real one
 
-The old `:9222` debug-Chrome clone subsystem was retired 2026-07-14 (fcdp/ccb replaced it). Residue to check for
+The old `:9222` debug-Chrome clone subsystem was retired 2026-07-14 (your browser-automation CLI replaced it). Residue to check for
 and, with confirmation, send to **Trash**:
 ```bash
 for d in "$HOME/.claude/chrome-debug-profile" "$HOME/.kuri" "$HOME/.kuri/chrome-profile" \

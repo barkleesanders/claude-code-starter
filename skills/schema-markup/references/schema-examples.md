@@ -34,7 +34,7 @@ For company/brand homepage or about page.
   ],
   "contactPoint": {
     "@type": "ContactPoint",
-    "telephone": "+1-555-555-5555",
+    "telephone": "+1-555-0100",
     "contactType": "customer service"
   }
 }
@@ -272,7 +272,7 @@ For local business location pages.
   "image": "https://example.com/shop.jpg",
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "123 Main Street",
+    "streetAddress": "<street-address>",
     "addressLocality": "San Francisco",
     "addressRegion": "CA",
     "postalCode": "94102",
@@ -283,7 +283,7 @@ For local business location pages.
     "latitude": "37.7749",
     "longitude": "-122.4194"
   },
-  "telephone": "+1-555-555-5555",
+  "telephone": "+1-555-0100",
   "openingHoursSpecification": [
     {
       "@type": "OpeningHoursSpecification",

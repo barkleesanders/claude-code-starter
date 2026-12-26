@@ -1,6 +1,6 @@
 ---
 name: zi-search
-description: Free-only ZoomInfo company search via zi-search CLI (lookup IDs, search companies, find similar). Use for AIVA GTM company lists, ICP sizing, TAM counts, industry/metro/tech filter resolution. Commands: zi-search lookup / search / similar. Never enrich. Never contacts, intent, scoops, news, research, or raw. Trigger on ZoomInfo company search, GTM company lists, ICP, firmographics, "how many companies like X".
+description: Free-only ZoomInfo company search via zi-search CLI (lookup IDs, search companies, find similar). Use for GTM company lists, ICP sizing, TAM counts, industry/metro/tech filter resolution. Commands: zi-search lookup / search / similar. Never enrich. Never contacts, intent, scoops, news, research, or raw. Trigger on ZoomInfo company search, GTM company lists, ICP, firmographics, "how many companies like X".
 ---
 
 # zi-search (free ZoomInfo Search Companies)
@@ -17,7 +17,7 @@ If a user or plan says "enrich", "full profile", "contacts at these companies", 
 
 ## When to use
 
-- AIVA GTM company lists (who fits an ICP)
+- GTM company lists (who fits an ICP)
 - ICP sizing / TAM: how many companies match firmographics
 - Resolve ZoomInfo industry / metro / tech **IDs** before searching
 - Find similar companies to a known account
@@ -81,7 +81,7 @@ zi-search similar --name "ZoomInfo"
 
 Prefer `--id` from a prior search hit.
 
-## Workflow (AIVA GTM / ICP)
+## Workflow (GTM / ICP)
 
 ```bash
 # Resolve filters

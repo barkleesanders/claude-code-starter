@@ -9,7 +9,7 @@
 # THE BUG THIS FIXES (2026-07-29)
 #   State was keyed by cwd ALONE. Every Claude session launched from the same
 #   directory — nearly always $HOME — shared one goal slot. Session A could set a
-#   goal on NYC transit fares while session B worked on disability benefits, and
+#   goal on transit fares while session B worked on tax forms, and
 #   B's stop hook would refuse to let B finish until A's unrelated goal was
 #   "complete". An earlier patch added `warn_concurrent_session` + session
 #   stamping, which DETECTED the collision but never prevented it: the warning

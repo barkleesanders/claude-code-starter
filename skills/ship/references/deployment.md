@@ -174,7 +174,7 @@ fi
 - **If README config-sync fails: BLOCK Phase 4 deployments** (same as 3.5)
 
 ### Why
-2026-05-10: User shipped multi-city `/case` route, Socrata-primary lookup,
+2026-05-10: User shipped multi-tenant `/case` route, open-data-primary lookup,
 "View ticket →" button redesign, and visual map filters across 3 separate
 `/ship` runs without the public README mentioning any of them. The
 GitHub Action `auto-readme.yml` only triggers on a fixed file allowlist, and
@@ -330,7 +330,7 @@ retains recent deployment history):
 [ -f scripts/record-deploy.sh ] && bash scripts/record-deploy.sh   # appends deploy-log.jsonl + registers a GitHub Deployment
 ```
 If you deployed via `npm run deploy`/`deploy:prod`/`deploy:skip-tests`, this is
-already chained in — skip. Reference: AIVA-Frontend `DEPLOYS.md` (born from the
+already chained in — skip. Reference: your-app `DEPLOYS.md` (born from the
 2026-07-05 intake outage whose start date was unrecoverable). A repo without the
 hook should add one (git-tracked `deploy-log.jsonl` line: sha, ts, worker version, actor).
 

@@ -2,7 +2,7 @@
 # Workers Cache safety gate for /ship (added 2026-07-06).
 # Verifies that a Cloudflare Worker with `cache.enabled=true` is enabled CORRECTLY and SAFELY.
 #
-# The dangerous class this catches (the AIVA near-miss, 2026-07-06):
+# The dangerous class this catches (the app near-miss, 2026-07-06):
 #   Workers Cache heuristically caches ANY 200 response with no Cache-Control for 2h
 #   (per https://developers.cloudflare.com/workers/cache/configuration/ — "Responses with
 #   no Cache-Control header are still cached"). Set-Cookie responses auto-bypass, BUT a
@@ -16,7 +16,7 @@ DIR="${1:-$PWD}"; cd "$DIR" 2>/dev/null || { echo "usage: $0 <repo-dir>"; exit 1
 
 # NOTE (2026-07-27): this reads the SOURCE config. Repos using @cloudflare/vite-plugin
 # actually DEPLOY from dist/<uuid>/wrangler.json via the .wrangler/deploy/config.json
-# redirect ("Using redirected Wrangler configuration" on every deploy). Verified for AIVA:
+# redirect ("Using redirected Wrangler configuration" on every deploy). Verified for the app:
 # the two agree on name/preview_urls/workers_dev/cache, so this check is NOT currently
 # mis-reading anything -- only `main` differs. It becomes wrong if the plugin ever drops or
 # rewrites a field this script inspects. To read the deployed config instead:
@@ -118,7 +118,7 @@ if [ -n "$authsurface" ]; then
     echo "     responses can be served CROSS-USER. Add a middleware that sets 'Cache-Control: private,"
     echo "     no-store' by DEFAULT and have public routes explicitly opt in to 'public, max-age=…',"
     echo "     OR use the per-entrypoint gateway pattern (exports map: default cache.enabled=false)."
-    echo "     Reference: improvebayarea src/cache_headers.ts (default-no-store middleware)."
+    echo "     Reference: the second app src/cache_headers.ts (default-no-store middleware)."
     RC=2
   else
     echo "  ✅ auth surface + global no-store default found ($failsafe) — safe."
@@ -127,7 +127,7 @@ else
   echo "  ✅ no cookie/session auth surface detected — public content; heuristic caching is acceptable."
 fi
 
-# --- 3b. REDIRECT-LOOP CLASS: request-scheme sniffing (2026-07-06 AIVA outage) ---
+# --- 3b. REDIRECT-LOOP CLASS: request-scheme sniffing (2026-07-06 the app outage) ---
 # With cache.enabled, the cache front-layer presents http:// in request.url for
 # HTTPS visitors (cf-visitor stays https). Any middleware that sniffs the
 # REQUEST url's protocol to force https will 301 every request to itself —
@@ -139,9 +139,9 @@ for lf in $loopfiles; do
   if grep -qE 'protocol === "http:"|protocol==="http:"' "$lf" && ! grep -q "cf-visitor" "$lf"; then
     echo "  ❌ BLOCK: $lf sniffs the REQUEST scheme via url.protocol without consulting cf-visitor."
     echo "     Under Workers Cache the runtime presents http:// for HTTPS visitors → this middleware"
-    echo "     will 301 every request to its own URL (sitewide redirect loop — 2026-07-06 AIVA outage)."
+    echo "     will 301 every request to its own URL (sitewide redirect loop — 2026-07-06 the app outage)."
     echo "     Fix: derive the client scheme from the cf-visitor header ({\"scheme\":\"https\"}) and use"
-    echo "     url.protocol only as a local-dev fallback. Reference: AIVA visitorIsHttps() in"
+    echo "     url.protocol only as a local-dev fallback. Reference: the app visitorIsHttps() in"
     echo "     src/worker/middleware/securityHeaders.ts."
     RC=2
   fi
@@ -149,14 +149,14 @@ done
 
 # --- 3c. HSTS-DROP CLASS: HSTS (or any behavior) gated on the REQUEST url's https protocol ---
 # Same http:// presentation as 3b: `if (url.protocol === "https:")` around HSTS never fires
-# under the cache layer → HSTS silently dropped sitewide (found live on AIVA 2026-07-06).
+# under the cache layer → HSTS silently dropped sitewide (found live on the app 2026-07-06).
 # WARN not BLOCK — degrades security posture, doesn't take the site down.
 for lf in $loopfiles; do
   if grep -qE 'protocol === "https:"|protocol==="https:"' "$lf" && ! grep -q "cf-visitor" "$lf"; then
     echo "  ⚠️  WARN: $lf gates behavior on url.protocol === \"https:\" without consulting cf-visitor."
     echo "     Under Workers Cache the runtime presents http:// for HTTPS visitors → this branch"
     echo "     (typically HSTS) silently never fires. Fix: derive the scheme from cf-visitor"
-    echo "     (visitorIsHttps() — AIVA src/worker/middleware/securityHeaders.ts)."
+    echo "     (visitorIsHttps() — the app src/worker/middleware/securityHeaders.ts)."
   fi
 done
 

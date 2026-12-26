@@ -47,4 +47,4 @@ take_screenshot({ simulator_id, filename })         # verify each screen renders
 ## Web-layer debugging inside the WebView
 The app runs your site in a WebView — if a screen misbehaves, debug the *web layer* with
 the `chrome-devtools` skill / `mcp__chrome-devtools__*` (console, network, DOM), same as
-debugging improvebayarea.com in a browser. Web bugs are fixed in the web app, not the shell.
+debugging example.com in a browser. Web bugs are fixed in the web app, not the shell.

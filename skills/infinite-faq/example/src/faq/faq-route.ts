@@ -41,7 +41,7 @@ type FaqStreamRequest = {
 
 /**
  * The slice of the Workers AI binding this route drives. The real `Ai` binding is assignable
- * to it (same approach as improvecortland/src/chat.ts), so sites pass `c.env.AI` as is.
+ * to it (same approach as a production site's src/chat.ts), so sites pass `c.env.AI` as is.
  */
 export type FaqAi = { run(model: FaqModel, input: FaqStreamRequest): Promise<unknown> };
 
@@ -72,7 +72,7 @@ export type InfiniteFaqOptions = {
 /**
  * ceiling: the reference client caps the input at 600 (references/foglamp-AskFoggy.pretty.js);
  *   the island enforces the same maxLength, so this only refuses hand-crafted requests.
- * corpus: real civic questions run well under 100 chars (improvecortland/src/chat.ts, 2026-08-31).
+ * corpus: real civic questions run well under 100 chars (a production site's src/chat.ts, 2026-08-31).
  */
 export const MAX_QUESTION_CHARS = 600;
 
@@ -148,7 +148,7 @@ const MAX_CORPUS_CHARS = 24_000;
  * a Worker isolate is per-colo and short-lived, so this bounds a single burst, not a
  * distributed one. Wire `rateLimiter` for a real limit (see integration-guide.md).
  */
-// ceiling: 16bedlimit's production Rate Limiting binding uses simple {limit: 20, period: 60}
+// ceiling: one app's production Rate Limiting binding uses simple {limit: 20, period: 60}
 //   (measured adequate 2026-08-26); this per-isolate bucket is stricter because it cannot
 //   see other isolates. corpus: a human asks at most ~1 question per 30 s; 10/min refuses none.
 const LOCAL_BUCKET_LIMIT = 10;
@@ -159,7 +159,7 @@ const DEFAULT_MODEL: FaqModel = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 /**
  * gpt-oss-120b is a REASONING model: it spends a `reasoning` channel before any `content`,
  * and at the Workers AI default (256) the answer comes back empty with no error
- * (improvecortland/src/chat.ts, measured 2026-08-31). 2048 leaves room for both.
+ * (a production site's src/chat.ts, measured 2026-08-31). 2048 leaves room for both.
  */
 const DEFAULT_MAX_TOKENS: Record<FaqModel, number> = {
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast': 800,
@@ -208,7 +208,7 @@ ${corpus}`;
 
 /**
  * Text carried by one SSE chunk, whatever the model's shape. `||` not `??`: llama's stream
- * sends response:"" alongside real content on early frames (16bedlimit, measured 2026-08-26).
+ * sends response:"" alongside real content on early frames (one production app, measured 2026-08-26).
  */
 const ChunkSchema = z.object({
   // Workers AI serialises this field as a JSON NUMBER when the chunk's text is all digits

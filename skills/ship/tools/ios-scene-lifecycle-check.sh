@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ios-scene-lifecycle-check.sh [repo]  — static gate for the iOS 27 UIScene mandate.
 #
-# WHY (incident 2026-09-28, ImproveBayArea build 14): an app linked against the
+# WHY (incident 2026-09-28, the second app build 14): an app linked against the
 # iOS 26+ SDK (Xcode 27) that does not adopt the UIScene lifecycle HARD-CRASHES AT
 # LAUNCH on iOS 27 — EXC_BREAKPOINT in
 # UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption. Build 14 passed every

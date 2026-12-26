@@ -5,12 +5,12 @@ description: Use when managing the user's local Xfinity router, DHCP reservation
 
 # routerctl
 
-Use `routerctl` for the user's local Xfinity router. It logs into `10.0.0.1`, probes pages, discovers AJAX endpoints, and performs safe device reservations.
+Use `routerctl` for the user's local Xfinity router. It logs into the router admin address (`<router-ip>`), probes pages, discovers AJAX endpoints, and performs safe device reservations.
 
 ## First Rules
 
 - Do not print router credentials.
-- Prefer `routerctl` over custom Playwright scripts. `routerctl` logs into `http://10.0.0.1` with an HTTP cookie session (Chrome blocks that host with `ERR_BLOCKED_BY_CLIENT`). It still fills the local admin password from `~/router_login_working.js`. Set `ROUTERCTL_DRIVER=fcdp` only if you need the real Chrome path.
+- Prefer `routerctl` over custom Playwright scripts. `routerctl` logs into `http://<router-ip>` with an HTTP cookie session (Chrome blocks that host with `ERR_BLOCKED_BY_CLIENT`). It still fills the local admin password from `<router-credential-file>`. Set `ROUTERCTL_DRIVER=<real-chrome-driver>` only if you need the real Chrome path.
 - Use `routerctl pages`, `inspect`, and `endpoints` before changing settings.
 - `routerctl action` is dry-run by default. Only pass `--confirm` when the user intentionally requests the mutation.
 - For risky areas, dry-run first: firewall, Wi-Fi, reset/restore, DMZ, and remote management.
@@ -40,7 +40,7 @@ Use `routerctl` for the user's local Xfinity router. It logs into `10.0.0.1`, pr
 
 If `routerctl` returns `EHOSTUNREACH` or the browser blocks the admin page,
 compare a direct HTTP probe and gateway ping from the same Mac. Check from
-`ssh mini-lan` when available. A failure in one runtime does not establish a
+`ssh <lan-host>` when available. A failure in one runtime does not establish a
 router outage. Use `ROUTERCTL_DRIVER=http` to isolate HTTP diagnostics from the
 browser fallback. Report the access limitation explicitly; do not weaken firewall
 or macOS permissions, reboot the gateway, or interpret failed reads as disabled
@@ -50,8 +50,8 @@ settings. Keep credentials out of command arguments and diagnostic output.
 
 ```bash
 routerctl list --json
-routerctl find --ip 10.0.0.132 --json
-routerctl reserve --ip 10.0.0.132 --mac AA:A2:65:54:21:2F --json
+routerctl find --ip 192.0.2.10 --json
+routerctl reserve --ip 192.0.2.10 --mac 00:00:5E:00:53:01 --json
 routerctl discovery --json
 routerctl audit --json
 routerctl pages --json
@@ -61,11 +61,11 @@ routerctl endpoints --json
 
 ## Previously observed reservations — reverify before use
 
-- Printer: `DELL5F4BDD`, `10.0.0.200`, `3C:A0:67:5F:4B:DD`
-- MacBook: `Mac`, `10.0.0.132`, `AA:A2:65:54:21:2F`
-- Mac mini older interface: `the users-Mini`, `10.0.0.213`, `1C:F6:4C:52:E5:1F`
-- Mac mini active Wi-Fi observed 2026-09-13: `10.0.0.150`, `92:9B:67:C5:6C:1D`.
-  This reservation follows that MAC; reverify if private Wi-Fi addressing changes.
+- Printer: `<printer-name>`, `192.0.2.20`, `00:00:5E:00:53:02`
+- Laptop: `<laptop-name>`, `192.0.2.10`, `00:00:5E:00:53:01`
+- Workstation, wired interface: `<host-name>`, `192.0.2.12`, `00:00:5E:00:53:03`
+- Workstation, Wi-Fi interface: `192.0.2.11`, `00:00:5E:00:53:04`.
+  A reservation follows its MAC; reverify if private Wi-Fi addressing changes.
 
 ## Dry-Run Risky Controls
 
@@ -84,9 +84,9 @@ routerctl action actionHandler/ajaxSet_Reset_Restore.jst --page restore_reboot.j
 
 ```bash
 routerctl discovery --json
-routerctl find --ip 10.0.0.132 --json
-routerctl find --ip 10.0.0.150 --json
-routerctl find --ip 10.0.0.213 --json
-routerctl find --ip 10.0.0.200 --json
+routerctl find --ip 192.0.2.10 --json
+routerctl find --ip 192.0.2.11 --json
+routerctl find --ip 192.0.2.12 --json
+routerctl find --ip 192.0.2.20 --json
 routerctl audit --json
 ```

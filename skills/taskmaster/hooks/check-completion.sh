@@ -203,7 +203,7 @@ print(json.dumps({"owned": "\n".join(owned), "recent": "\n".join(recent)}))
 fi
 
 # --- worktree safety: never let a session end with unpushed commits in a
-# worktree. Lost-work incident 2026-05-10 — trust pages worktree was wiped
+# worktree. Lost-work incident 2026-05-10 — a feature worktree was wiped
 # before push reached origin. The post-bash autopush hook covers the happy
 # path; this stop check is the last line of defense.
 WORKTREE_BLOCK=""
@@ -341,7 +341,7 @@ except Exception:
 " 2>/dev/null)
   if [ -n "$PENDING" ]; then
     HAS_INCOMPLETE_SIGNALS=true
-    AI_VERIFY_BLOCK=$'\n\nAI-VERIFY (LLM prompt edits pending live-API confirmation):\n'"$PENDING"$'\n\nRun a cache-busted curl against the deployed endpoint to confirm the model\noutput matches intent. Example:\n  curl -X POST <endpoint> -F "user_notes=<scenario> (cb-$(date +%s))" ...\n\nResolve options:\n  (A) Run the curl; post-bash-clear-ai-verification.sh auto-clears entries\n  (B) Manually mark verified:\n        python3 -c "import json; p=\'$AI_VERIFY_FILE\'; \\\n          es=[json.loads(l) for l in open(p) if l.strip()]; \\\n          [e.update(verified=True, verified_by=\'manual\') for e in es]; \\\n          open(p,\'w\').writelines(json.dumps(e)+\'\\n\' for e in es)"\n  (C) Override (logs to ~/.claude/logs/ai-verify-overrides.log):\n        CLAUDE_ALLOW_UNVERIFIED_AI_EDIT=1 (next session start)\n\n2026-05-10 incident: 3 broken iterations of /api/rewrite-text shipped before\nuser reported the same bug shape three times.'
+    AI_VERIFY_BLOCK=$'\n\nAI-VERIFY (LLM prompt edits pending live-API confirmation):\n'"$PENDING"$'\n\nRun a cache-busted curl against the deployed endpoint to confirm the model\noutput matches intent. Example:\n  curl -X POST <endpoint> -F "<field>=<scenario> (cb-$(date +%s))" ...\n\nResolve options:\n  (A) Run the curl; post-bash-clear-ai-verification.sh auto-clears entries\n  (B) Manually mark verified:\n        python3 -c "import json; p=\'$AI_VERIFY_FILE\'; \\\n          es=[json.loads(l) for l in open(p) if l.strip()]; \\\n          [e.update(verified=True, verified_by=\'manual\') for e in es]; \\\n          open(p,\'w\').writelines(json.dumps(e)+\'\\n\' for e in es)"\n  (C) Override (logs to ~/.claude/logs/ai-verify-overrides.log):\n        CLAUDE_ALLOW_UNVERIFIED_AI_EDIT=1 (next session start)\n\n2026-05-10 incident: 3 broken iterations of an LLM endpoint shipped before\nuser reported the same bug shape three times.'
   fi
 fi
 
@@ -362,7 +362,7 @@ fi
 
 WORKTREE_REASON=""
 if [ -n "$WORKTREE_BLOCK" ]; then
-  WORKTREE_REASON=$'\n\nWORKTREE SAFETY (unpushed work — could be lost if the worktree is removed):'"$WORKTREE_BLOCK"$'\n\nFor each worktree above:\n  cd <worktree-path>\n  git add -A && git commit -m "wip: snapshot"   # if uncommitted\n  git push -u origin HEAD                       # always\n\n2026-05-10 incident: trust pages worktree was wiped before push reached origin — 232 passing tests + 3 trust pages lost. Push to remote within ONE commit of any worktree work.'
+  WORKTREE_REASON=$'\n\nWORKTREE SAFETY (unpushed work — could be lost if the worktree is removed):'"$WORKTREE_BLOCK"$'\n\nFor each worktree above:\n  cd <worktree-path>\n  git add -A && git commit -m "wip: snapshot"   # if uncommitted\n  git push -u origin HEAD                       # always\n\n2026-05-10 incident: a feature worktree was wiped before push reached origin — finished, tested work was lost. Push to remote within ONE commit of any worktree work.'
 fi
 
 REASON="${LABEL}: Incomplete tasks or recent errors detected.

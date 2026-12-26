@@ -99,7 +99,7 @@ Verify:
 ### 1. Context Starvation
 Agent doesn't know what resources exist.
 ```
-User: "Write something about Catherine the Great in my feed"
+User: "Write something about Peter the Great in my feed"
 Agent: "What feed? I don't understand."
 ```
 **Fix:** Inject available resources and capabilities into system prompt.

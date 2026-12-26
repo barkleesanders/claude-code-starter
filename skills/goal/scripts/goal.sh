@@ -121,7 +121,7 @@ PY
 # auto-resumed here — it is left in place so it can only ever resume in its own
 # directory. This prevents `complete`/`clear` in one repo from silently flipping
 # an unrelated goal from another repo to active (and then closing the wrong one).
-# Reference incident: an AIVA-Frontend `complete` auto-resumed + closed a
+# Reference incident: an app-repo `complete` auto-resumed + closed a
 # `$HOME/Downloads` "Example Org nonprofit signups" goal that was not
 # done.
 stack_pop_to_active() {
@@ -154,8 +154,8 @@ g = arr.pop(idx)
 # injecting steering into a session that never asked for it, and the Stop hook
 # then blocked on B. The goal is still restored to the slot (so `goal status`,
 # `goal list` and `goal resume` all find it) — it just does not steer until the
-# user explicitly runs `goal resume`. Reference incident: completing a long-running case goal auto-activated a mac-mini migration goal mid-session
-# while the user was working an unrelated VR&E matter.
+# user explicitly runs `goal resume`. Reference incident: completing a long-running goal auto-activated a host-migration goal mid-session
+# while the user was working an unrelated matter.
 g["status"] = "paused"
 g["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(sf), prefix=".goal.")

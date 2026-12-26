@@ -170,7 +170,7 @@ The flow uses 11 screen archetypes. You MUST include screens marked [REQUIRED]. 
 
 **Key principle:** If the app doesn't have real testimonials yet, suggest the user writes aspirational ones based on the transformation they want users to experience. Mark these as placeholder content to be replaced with real reviews later.
 
-#### Screen 5: PAIN AMPLIFICATION — TINDER CARDS [RECOMMENDED]
+#### Screen 5: PAIN AMPLIFICATION — SWIPE CARDS [RECOMMENDED]
 **Objective:** Deepen emotional engagement through interactive self-identification.
 - "Which statements do you relate to?"
 - Large card with a pain/frustration statement in quotes
@@ -263,7 +263,7 @@ The flow uses 11 screen archetypes. You MUST include screens marked [REQUIRED]. 
 
 **Implementation approach:**
 - Build this as a real, functional screen using the app's actual data models and UI components
-- Use Tinder-style swipe cards or simple tap-to-select mechanics — keep interaction dead simple
+- Use swipe cards or simple tap-to-select mechanics — keep interaction dead simple
 - Show progress: "Pick 2 more" → "Pick 1 more" → "Done!"
 - The output screen after the demo is the **viral moment** — design it to be shareable
 
@@ -358,7 +358,7 @@ For each screen in the blueprint:
 2. **Wire up navigation** — screens should flow forward with back button support
 3. **Add the progress bar** — shows position in the total flow
 4. **Store user responses** — questionnaire answers should be persisted (these inform personalisation and can be sent to analytics)
-5. **Implement interactions** — tinder swipes, grid selection, multi-select checkboxes, etc.
+5. **Implement interactions** — card swipes, grid selection, multi-select checkboxes, etc.
 
 ### Step 3: Build the App Demo Screen
 

@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Remote OpenClaw diagnostic — runs from Mac, queries the openclaw host.
-# Triggers: any task that touches openclaw on Mac mini (or another remote host).
+# Remote OpenClaw diagnostic — runs locally, queries the openclaw host.
+# Triggers: any task that touches openclaw on a remote host.
 # Captures native diagnostic output + extracts remediation hints locally,
 # so the agent sees the same "native-guidance-first" signals the host scanner sees.
-#
-# 2026-05-14: migrated from deleted Hetzner VPS (100.96.42.67:2222) to Mac mini
-# (Tailscale alias `mac-mini`, configured in ~/.ssh/config). Path moved from
-# `openclaw` (root PATH on VPS) to `/opt/homebrew/bin/openclaw` (Mac mini).
 #
 # Usage:
 #   openclaw-remote-doctor.sh                 # full scan (doctor + tool-usage + errors)
@@ -17,8 +13,8 @@
 
 set -euo pipefail
 
-# Override with OPENCLAW_HOST=user@host:port for non-Mac-mini deployments.
-HOST="${OPENCLAW_HOST:-mac-mini}"
+# Override with OPENCLAW_HOST=user@host:port for your own host.
+HOST="${OPENCLAW_HOST:-openclaw-host}"
 SSH_OPTS="-o ConnectTimeout=10 -o ServerAliveInterval=30"
 OPENCLAW="${OPENCLAW_BIN:-/opt/homebrew/bin/openclaw}"
 

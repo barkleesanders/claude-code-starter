@@ -32,7 +32,7 @@ Response: 200 text/event-stream, `x-vercel-ai-ui-message-stream: v1`, `x-accel-b
 - Whole answer ≈ 6 deltas; first token in ~1s.
 
 ## Remake target for the user's sites
-- Every site is Hono on Cloudflare Workers; AIVA / improvebayarea / improvecortland already call
+- Every site is Hono on Cloudflare Workers; the owner's sites already call
   Workers AI via the `AI` binding (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, `@cf/openai/gpt-oss-120b`).
 - So: `hono/jsx` SSR accordion (works with JS off) + `hono/jsx/dom` island for the ask row +
   `POST /api/faq/ask` that streams Workers AI (`stream:true`) grounded on a per-site corpus.

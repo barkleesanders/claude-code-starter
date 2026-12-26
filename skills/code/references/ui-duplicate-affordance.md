@@ -19,9 +19,9 @@ two systems independently paint a "dropdown arrow":
 
 If both are active on the same element → double-down-arrow.
 
-## Real incident (2026-05-17, ImproveBayArea IBA-m69)
+## Real incident (2026-05-17, the civic app)
 
-Reported at: `https://improvebayarea.com/reports?city=san-francisco` — the
+Reported at: `https://your-app.example.com/reports?city=san-francisco` — the
 "Closed reports" status filter dropdown showed two stacked ▼ chevrons.
 
 Root cause in `src/ui.ts`:
@@ -31,8 +31,8 @@ Root cause in `src/ui.ts`:
    every <select>. */
 <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
 
-/* .iba-select (used on #city-select) correctly suppresses BOTH layers: */
-select.iba-select {
+/* .app-select (used on #city-select) correctly suppresses BOTH layers: */
+select.app-select {
   appearance: none !important;          /* kills native chevron */
   -webkit-appearance: none !important;
   background-image: none !important;    /* kills tailwind chevron */
@@ -53,7 +53,7 @@ matches the platform.
 
 Regression test: `src/ui_select_chevron.test.ts` — 5 assertions that lock the
 fix and enforce that every `<select>` on the SPA shell carries either
-`.iba-select` (native suppressed + inline span) or `.report-select` (native
+`.app-select` (native suppressed + inline span) or `.report-select` (native
 shown + tailwind suppressed).
 
 ## Detection recipe (run during any UI audit)
@@ -133,7 +133,7 @@ For each fixed instance, add a unit test that:
    often contain the element name in documentation).
 4. Asserts each tag carries one of the project's discipline classes.
 
-Template: `~/tools/improvebayarea/src/ui_select_chevron.test.ts` (IBA-m69 fix).
+Template: `~/tools/your-app/src/ui_select_chevron.test.ts` (the fix from that incident).
 
 ## Mode-detection triggers (add to SKILL.md)
 

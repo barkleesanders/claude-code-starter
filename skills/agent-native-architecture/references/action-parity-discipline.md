@@ -9,7 +9,7 @@ A structured discipline for ensuring agents can do everything users can do. Ever
 
 **The failure case:**
 ```
-User: "Write something about Catherine the Great in my reading feed"
+User: "Write something about Peter the Great in my reading feed"
 Agent: "What system are you referring to? I'm not sure what reading feed means."
 ```
 
@@ -340,7 +340,7 @@ Schedule periodic reviews:
 **Before:** Every Reader had a feed where insights appeared, but no agent tool to publish there.
 
 ```
-User: "Write something about Catherine the Great in my reading feed"
+User: "Write something about Peter the Great in my reading feed"
 Agent: "I'm not sure what system you're referring to. Could you clarify?"
 ```
 
@@ -384,7 +384,7 @@ where insights appear. Use `publish_to_feed` to create content there.
 
 **After:**
 ```
-User: "Write something about Catherine the Great in my reading feed"
+User: "Write something about Peter the Great in my reading feed"
 Agent: [Uses publish_to_feed to create insight]
        "Done! I've published 'The Enlightened Empress' to your reading feed."
 ```

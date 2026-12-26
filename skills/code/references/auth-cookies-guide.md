@@ -30,7 +30,7 @@ cookies refresh <domain>
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
 | 401 on every request to domain | Session expired (TTL or server-side invalidation) | `cookies refresh <domain>` or manual re-import |
-| 403 "Forbidden" only on some endpoints | CSRF token stale, not the session itself | Site may need CSRF refresh in site module — see `sanfrancisco.nextrequest.com.mjs` pattern |
+| 403 "Forbidden" only on some endpoints | CSRF token stale, not the session itself | Site may need CSRF refresh in site module — see `portal.example.com.mjs` pattern |
 | Redirect loop to `/login` | Session cookie missing entirely | Check `~/.cookies/<domain>.txt` is non-empty; if it is, cookie scope/path may be wrong |
 | Works logged in to Chrome, fails from script | Extra cookies Chrome sets (Cloudflare `cf_clearance`, PerimeterX `_px`) not in jar | Re-export via extension (captures all cookies for domain) |
 | Works from Mac, fails on VPS | Jar didn't rsync, or VPS has a stale copy | `ls -la $HOME/.cookies/<domain>.txt` via SSH; re-trigger local watcher by touching a download |
@@ -55,7 +55,7 @@ Does the site require MFA / captcha / device challenge?
 └── No → write a site module:
          1. Open devtools Network tab, log in by hand once
          2. Note the form selectors and the POST endpoint
-         3. Copy ~/tools/<cookie-cli>/lib/sites/sanfrancisco.nextrequest.com.mjs
+         3. Copy ~/tools/<cookie-cli>/lib/sites/portal.example.com.mjs
          4. Adapt selectors and validateUrl
          5. Add creds to ~/.config/<cookie-cli>/credentials.env
          6. Set source=headless in metadata
@@ -79,13 +79,13 @@ Symptom: middleware calls `setCookie(c, ...)` or `c.header("Set-Cookie", ...)` b
 
 ```ts
 // ❌ WRONG — outer middleware silently clobbers inner middleware's cookie
-c.header("Set-Cookie", `aiva_cf=...; Path=/`);
+c.header("Set-Cookie", `app_cf=...; Path=/`);
 
 // ✅ CORRECT — both cookies coexist in the final response
-c.header("Set-Cookie", `aiva_cf=...; Path=/`, { append: true });
+c.header("Set-Cookie", `app_cf=...; Path=/`, { append: true });
 ```
 
-Hono middleware order matters: outer middleware's post-`next()` `c.header()` runs LAST and overwrites inner cookies if not appended. Real bug 2026-05-05: `securityHeaders` (outer) clobbered `visitTracking` (inner) `aiva_visit` for ~3 hours of debugging.
+Hono middleware order matters: outer middleware's post-`next()` `c.header()` runs LAST and overwrites inner cookies if not appended. Real bug 2026-05-05: `securityHeaders` (outer) clobbered `visitTracking` (inner) `app_visit` for ~3 hours of debugging.
 
 **Rule of thumb:** Any `c.header("Set-Cookie", ...)` call MUST use `{append: true}`. Same for any header that supports multiple values (`Set-Cookie`, `Vary`, `Link`).
 
@@ -156,11 +156,11 @@ token via Google's OIDC **implicit** flow in the user's logged-in Chrome:
 
 1. From the APK get: Firebase `apiKey`, `project_id` (→ authDomain `<project>.firebaseapp.com`),
    and the **web OAuth client** (`<sender_id>-xxx.apps.googleusercontent.com`).
-2. `fcdp open` →
+2. `<browser-cli> open` →
    `accounts.google.com/o/oauth2/v2/auth?client_id=<WEB>&redirect_uri=https://<project>.firebaseapp.com/__/auth/handler&response_type=id_token&scope=openid%20email&nonce=<rand>&state=<rand>&prompt=consent&login_hint=<email>`
 3. Read the Google id_token from the redirect **fragment** on `.../__/auth/handler#…id_token=…`
    (that page shows a harmless "missing initial state" error — token's still there):
-   `fcdp js <tab> "new URLSearchParams(location.hash.slice(1)).get('id_token')"`.
+   `<browser-cli> js <tab> "new URLSearchParams(location.hash.slice(1)).get('id_token')"`.
 4. Exchange: `POST identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=<apiKey>`
    `{postBody:"id_token=<G>&providerId=google.com",requestUri:"http://localhost",returnSecureToken:true}`
    → `{idToken, refreshToken}`. Refresh forever via `securetoken.googleapis.com/v1/token`.
@@ -170,4 +170,4 @@ Traps: only the app's OWN web client works (Playground/gcloud/device-code tokens
 `getRedirectResult` is flaky (use the raw fragment read); backends often mix `Bearer` (public/
 submit) with AWS-IAM/SigV4 (user-account routes). **Full playbook:**
 `~/.claude/skills/decompile/references/android-re.md` §"Firebase Google-auth token capture".
-Verified 2026-08-01 on Solve SF (`com.woahfinally.solvesf`).
+Verified 2026-08-01 on a third-party 311 app (`com.example.app311`).

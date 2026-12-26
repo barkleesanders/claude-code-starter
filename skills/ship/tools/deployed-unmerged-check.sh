@@ -7,7 +7,7 @@
 # integration). On such a repo a branch deploy is a SCHEDULED REGRESSION: the
 # next push to main rebuilds main and overwrites it, and nothing announces it.
 #
-# Real incidents this exists for (both AIVA-Frontend, Workers Builds):
+# Real incidents this exists for (both your-app, Workers Builds):
 #   - PR #276 codex/stop-retry-alert: commit 0367e4c7 deployed 2026-09-11 as
 #     worker 7e00d346 ("Production is deployed; this PR remains unmerged").
 #     main never received it; the 2026-09-14 consent reconciler shipped on top
@@ -26,7 +26,7 @@
 #   --sha   also evaluate one SHA you just deployed (Phase 4.9), on top of the
 #           ledger's entries.
 # Inputs it reads (all optional, each reported when absent):
-#   deploy-log.jsonl   one JSON object per deploy with git_sha (AIVA's ledger)
+#   deploy-log.jsonl   one JSON object per deploy with git_sha (the app's ledger)
 #   gh pr list         open PRs: mergeability, age, and whether a deployed SHA
 #                      belongs to an open (unmerged) PR branch
 set -uo pipefail
@@ -50,11 +50,11 @@ git rev-parse --verify -q origin/main >/dev/null || { echo "UNMEASURED: no origi
 #       ("npx wrangler deploy" on branch_includes [main] == auto-deploy).
 #       The list filters (?worker_name=, ?external_script_id=) are rejected by
 #       the API ("Invalid query parameter") — go via the check-run. Measured
-#       2026-09-14: AIVA main -> built+deployed to 100% in ~2.5 min.
+#       2026-09-14: the app main -> built+deployed to 100% in ~2.5 min.
 #   (b) a GitHub Actions workflow that deploys on push to main.
 #   (c) otherwise UNKNOWN — treated as auto-deploy for the verdict below,
 #       because a wrong "no" is the expensive error (a failing auto-deploy
-#       looks identical to no auto-deploy — see reference-aiva-deploy-is-manual).
+#       looks identical to no auto-deploy — see reference-your-app-deploy-is-manual).
 AUTO="unknown"; AUTO_DETAIL=""
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   MAIN_SHA=$(git rev-parse origin/main)
@@ -107,7 +107,7 @@ check_sha() {
 }
 if [ -f deploy-log.jsonl ]; then
   # Only the newest N entries matter (older ones have been superseded by later deploys).
-  # ceiling: the ledger is append-only; corpus: AIVA has ~1 deploy/day, 5 covers a week.
+  # ceiling: the ledger is append-only; corpus: the app has ~1 deploy/day, 5 covers a week.
   python3 - <<'PY' > /tmp/.deployed-shas.$$ 2>/dev/null || true
 import json,sys
 rows=[]

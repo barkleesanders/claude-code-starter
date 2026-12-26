@@ -42,7 +42,7 @@ stoplist:
     # - "Acme Corp"
   people:
     # - "Matt Van Horn"
-    # - "Trevin Chow"
+    # - "Jane Doe"
   emails:
     # Domain-level scrubbing — any email at this domain becomes <email-N>
     # - "esperlabs.ai"

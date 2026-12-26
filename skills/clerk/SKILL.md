@@ -131,7 +131,7 @@ clerk api /users/user_abc123                      # fetch one
 clerk api /users?limit=5&order_by=-created_at     # query params work inline
 
 # Mutating requests
-clerk api /users -d '{"email_address":["a@b.co"]}'          # POST (auto-detected from body)
+clerk api /users -d '{"email_address":["a@example.com"]}'          # POST (auto-detected from body)
 clerk api /users/user_abc123 -X PATCH -d '{"first_name":"A"}'
 clerk api /users/user_abc123 -X DELETE
 

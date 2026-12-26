@@ -119,7 +119,7 @@ clerk api /organizations/org_abc123/memberships/user_xyz -X PATCH -d '{"role":"o
 clerk api /organizations/org_abc123/memberships/user_xyz -X DELETE --dry-run
 
 # Invitations
-clerk api /organizations/org_abc123/invitations -d '{"email_address":"new@acme.com","role":"org:member"}'
+clerk api /organizations/org_abc123/invitations -d '{"email_address":"new@example.com","role":"org:member"}'
 ```
 
 If organization endpoints return `organization_not_enabled_in_instance`, enable the feature first:
@@ -268,7 +268,7 @@ done
 
 ```sh
 echo '{"first_name":"Bob"}' | clerk api /users/user_abc123 -X PATCH
-jq -n '{email_address:["c@d.co"]}' | clerk api /users
+jq -n '{email_address:["c@example.com"]}' | clerk api /users
 ```
 
 ### Loop safely

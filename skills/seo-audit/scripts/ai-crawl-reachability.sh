@@ -15,7 +15,7 @@
 # allowlist is missing that bot.
 #
 # Usage:  ai-crawl-reachability.sh <domain-or-url> [deep-route-path]
-#   e.g.  ai-crawl-reachability.sh example.com /services/disability-claims
+#   e.g.  ai-crawl-reachability.sh example.com /services/some-page
 # Exit:   0 = pass, 1 = CRITICAL (edge block or shell-parity miss), 2 = usage error.
 
 set -uo pipefail

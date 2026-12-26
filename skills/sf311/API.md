@@ -1,14 +1,14 @@
 # SF311 DOGE Worker API Integration
 
-> ⚠️ **DEPRECATED 2026-06-04.** The `sf311-doge` worker documented below was
-> retired and deleted. SF311 submission moved to **improvebayarea.com**
-> (official SF311 Android GraphQL backend). Use the **`iba` CLI** (`iba submit`,
-> `iba categories`, `iba lookup`, `iba doctor`) → POST `https://improvebayarea.com/api/submit`
+> ⚠️ **DEPRECATED 2026-06-04.** The `sf311-proxy` worker documented below was
+> retired and deleted. SF311 submission moved to **api.example.com**
+> (official SF311 Android GraphQL backend). Use the **`<sf311-cli>` CLI** (`<sf311-cli> submit`,
+> `<sf311-cli> categories`, `<sf311-cli> lookup`, `<sf311-cli> doctor`) → POST `https://api.example.com/api/submit`
 > with `{mode, city:"san-francisco", request_type_id, summary, description, lat, lng, address}`.
 > The form_name-based contract below is historical and no longer live.
 
 ## Endpoint
-Base URL: `https://improvebayarea.com` (was `sf311-doge.example.workers.dev`, retired)
+Base URL: `https://api.example.com` (was `sf311-proxy.example.workers.dev`, retired)
 
 ## Authentication
 Uses Clerk authentication. Get a session token from Clerk and pass as Bearer token.
@@ -51,7 +51,7 @@ Submits a 311 report to SF.gov.
 ```json
 {
   "form_name": "pw_tree_maintenance",
-  "address": "1070 Bridgeview Way, San Francisco, CA 94158",
+  "address": "<street-address>, San Francisco, CA",
   "description": "Full description with AI analysis",
   "location_description": "Corner near parking garage",
   "lat": 37.7749,
@@ -91,18 +91,18 @@ Submits a 311 report to SF.gov.
 ### Using with curl (requires Clerk token)
 ```bash
 # Analyze photo
-curl -X POST https://sf311-doge.example.workers.dev/api/analyze \
+curl -X POST https://sf311-proxy.example.workers.dev/api/analyze \
   -H "Authorization: Bearer $CLERK_TOKEN" \
   -F "photo=@/path/to/photo.jpg" \
   -F "context=Trees need staking"
 
 # Submit report
-curl -X POST https://sf311-doge.example.workers.dev/api/submit \
+curl -X POST https://sf311-proxy.example.workers.dev/api/submit \
   -H "Authorization: Bearer $CLERK_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "form_name": "pw_tree_maintenance",
-    "address": "1070 Bridgeview Way, San Francisco, CA 94158",
+    "address": "<street-address>, San Francisco, CA",
     "description": "Trees need restaking for wind protection",
     "location_description": "Corner by parking garage",
     "anonymous": true

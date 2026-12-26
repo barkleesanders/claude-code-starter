@@ -153,7 +153,7 @@ if ! close_out=$(bd close "$id" --reason="$reason" 2>&1); then
 fi
 ```
 
-**Real incident (2026-04-25):** cron-bead-reaper logged `WARN: close may have failed for HOME-8d1f` even though the bead was successfully CLOSED in the DB. The close reason contained the word "error" (it was reporting that the cron job had timed out), and the reaper grep matched it.
+**Real incident (2026-04-25):** cron-bead-reaper logged `WARN: close may have failed for bd-abc` even though the bead was successfully CLOSED in the DB. The close reason contained the word "error" (it was reporting that the cron job had timed out), and the reaper grep matched it.
 
 ## 12. Auth provider cutover (dev → prod instance) blind spots
 
@@ -197,7 +197,7 @@ rg 'CLERK_PUBLISHABLE_KEY.*pk_test|CLERK_JWT_ISSUER.*accounts\.dev|CLERK_JWKS_UR
 
 If the dry-run shows `pk_test_*`, `sk_test_*`, or `.accounts.dev`, production is still wired to dev auth. Fix Worker vars before deploy.
 
-ImproveBayArea incident (2026-05-09): production Clerk existed, but the effective Worker deploy still exposed development auth fingerprints. The fix was to target the real production Clerk application/domain, create/verify Clerk DNS records until the Platform domain status was complete, set the Worker secret last, run `wrangler deploy --dry-run --env=""`, then fetch live HTML and prove it showed `pk_live_*` with no `pk_test_*` or `.accounts.dev`.
+the civic app incident (2026-05-09): production Clerk existed, but the effective Worker deploy still exposed development auth fingerprints. The fix was to target the real production Clerk application/domain, create/verify Clerk DNS records until the Platform domain status was complete, set the Worker secret last, run `wrangler deploy --dry-run --env=""`, then fetch live HTML and prove it showed `pk_live_*` with no `pk_test_*` or `.accounts.dev`.
 
 ### 12b. Custom-domain auth providers need DNS records BEFORE the cutover
 Most prod-tier auth providers expose a custom subdomain (`clerk.<root>`, `auth.<root>`, `accounts.<root>`). Without the matching CNAMEs, the prod publishable key resolves to **nothing** — the frontend SDK fails to load entirely, breaking sign-in worse than the dev-instance state did.
@@ -265,14 +265,14 @@ setter.call(input, false);
 input.dispatchEvent(new Event('input', {bubbles:true}));
 input.dispatchEvent(new Event('change', {bubbles:true}));
 ```
-Or just use Kuri/CDP `click` (real CDP click events bubble correctly through React). Confirm the change persisted by re-reading the public env config endpoint, NOT by re-snapshotting the dashboard.
+Or just use a CDP `click` (real CDP click events bubble correctly through React). Confirm the change persisted by re-reading the public env config endpoint, NOT by re-snapshotting the dashboard.
 
 ### 12i. Hardware-bound Google sessions can't be cookie-extracted
 Modern Chrome stores Google session cookies (SID, HSID, `__Secure-1PSID`, etc.) bound to the OS keychain via DBSC (Device-Bound Session Credentials). Tools like unbrowse that read Chrome's SQLite cookie DB get the account-list cookies but not the auth tokens — every request lands on the passkey challenge. `gcloud` works because it has its own OAuth refresh token cached at `~/.config/gcloud/`, separate from Chrome.
 
 To drive Google Cloud Console (or any Google product) headlessly, the realistic options are:
 1. CDP-attach to the user's existing logged-in Chrome — but Chrome refuses CDP on the default user-data-dir for security ("DevTools remote debugging requires a non-default data directory")
-2. Drive the REAL Default profile with fcdp (`~/tools/fcdp/fcdp`) — sign-in already exists there; no separate profile, no `--remote-debugging-port`
+2. Drive the REAL Default profile with your browser-automation CLI (`<browser-cli>`) — sign-in already exists there; no separate profile, no `--remote-debugging-port`
 3. For things `gcloud` covers, prefer `gcloud auth application-default print-access-token` + the Cloud REST API (works headlessly forever once user has done `gcloud auth login` once)
 
 For "Sign in with Google" Web App OAuth client creation specifically, there is **no public CLI/REST API** — it's Cloud Console UI only. `gcloud iam oauth-clients` is for Workforce Identity Federation (different product) and `gcloud iap oauth-clients` is for IAP-protected services with restricted redirect URIs. Plan for browser-driven setup.
@@ -289,7 +289,7 @@ A successful `wrangler deploy` is necessary but not sufficient. Always verify by
 
 The most insidious cutover bug is **not** the original silent-fallback in App.tsx — it's that fixing main doesn't reach **other on-disk checkouts of the same repo**. Background agents (evo's autonomous loop, conductor task workspaces, other Claude Code sessions running with `--allow-dangerously-skip-permissions`, codex-app sessions, manual `git worktree add`) can `npm run build && wrangler deploy` from any of them. A single stale checkout at a pre-cutover commit silently re-ships `pk_test_*` to prod.
 
-Real incident (2026-04-30): 4+ hours after the prod cutover, a deploy at 21:09 UTC re-clobbered prod with bundle `index-KhTJ795w.js` shipping `pk_test_*`. Source: 28 `.evo/run_*/worktrees/exp_*` worktrees + 2 `~/conductor/.../aiva-frontend` checkouts + 2 `~/<other>/AIVA-Frontend-*` checkouts, all at pre-cutover commits with the old `pk_test` fallback baked into `App.tsx`. Worker logs showed `kid='ins_34kspu...'` (dev) doesn't match `JWKS available: ins_3D5KcapfxW...` (prod) — every authenticated `/api/*` 401'd for every signed-in user.
+Real incident (2026-04-30): 4+ hours after the prod cutover, a deploy at 21:09 UTC re-clobbered prod with bundle `index-KhTJ795w.js` shipping `pk_test_*`. Source: 28 `.evo/run_*/worktrees/exp_*` worktrees + 2 `~/conductor/.../your-app` checkouts + 2 `~/<other>/your-app-*` checkouts, all at pre-cutover commits with the old `pk_test` fallback baked into `App.tsx`. Worker logs showed `kid='ins_<dev-key>'` (dev) doesn't match `JWKS available: ins_<prod-key>` (prod) — every authenticated `/api/*` 401'd for every signed-in user.
 
 **Pre-deploy sweep — run BEFORE every cutover-adjacent deploy** to enumerate all on-disk checkouts and catch any that still have the dev fingerprint:
 
@@ -300,12 +300,12 @@ git worktree list
 # 2. Sweep machine-wide for ANY checkout matching the auth fingerprint pattern.
 #    Don't trust the worktree list alone — cloned-elsewhere checkouts won't appear there.
 find ~ -maxdepth 6 -name "App.tsx" -path "*react-app*" 2>/dev/null \
-  | xargs grep -l "pk_test_cHJpbWUtcmhpbm8" 2>/dev/null
+  | xargs grep -l "pk_test_<base64-of-dev-slug>" 2>/dev/null
 
 # 3. Same regex against the Vite-baked dist/ in each checkout (catches cases where the
 #    source has been patched but a stale dist/ still contains the dev key).
 find ~ -maxdepth 8 -path "*/dist/client/assets/index-*.js" 2>/dev/null \
-  | xargs grep -l "pk_test_cHJpbWUtcmhpbm8\|prime-rhino-99\|\.clerk\.accounts\.dev" 2>/dev/null
+  | xargs grep -l "pk_test_<base64-of-dev-slug>\|example-dev-slug\|\.clerk\.accounts\.dev" 2>/dev/null
 ```
 
 **Fix all hits before deploying.** Three options per hit:
@@ -325,7 +325,7 @@ find ~ -maxdepth 8 -path "*/dist/client/assets/index-*.js" 2>/dev/null \
 
 2. **`package.json` post-build grep** that exits 2 on any dev-instance fingerprint in `dist/`:
    ```json
-   "build": "tsc -b && vite build && bash -c 'if grep -rEq \"pk_test_[A-Za-z0-9_-]{20,}|prime-rhino-99|\\.clerk\\.accounts\\.dev\" dist/client/assets/index-*.js 2>/dev/null; then echo BUILD ABORT: dev-instance Clerk fingerprint detected in production bundle 1>&2; exit 2; fi'"
+   "build": "tsc -b && vite build && bash -c 'if grep -rEq \"pk_test_[A-Za-z0-9_-]{20,}|example-dev-slug|\\.clerk\\.accounts\\.dev\" dist/client/assets/index-*.js 2>/dev/null; then echo BUILD ABORT: dev-instance Clerk fingerprint detected in production bundle 1>&2; exit 2; fi'"
    ```
    This stops `wrangler deploy` from running even if it gets invoked from a stale checkout that bypasses #1 somehow.
 
@@ -357,7 +357,7 @@ Makes post-incident rollback trivial. Already a memory rule; include it in every
 
 A health-check / watchdog that passes when you run it by hand over SSH can **false-positive in its real launchd/cron context**. Verify it where it actually runs, not just interactively.
 
-**The trap (2026-05-30, Hermes gateway watchdog):** the watchdog judged "is the job loaded?" with
+**The trap (2026-05-30, agent-gateway watchdog):** the watchdog judged "is the job loaded?" with
 ```bash
 launchctl list 2>/dev/null | grep -q "$LABEL"   # WRONG inside a launchd-spawned process
 ```
@@ -374,13 +374,13 @@ In its long-lived launchd `StartInterval` session, **`launchctl list` emits zero
 KeepAlive note: `KeepAlive=true` restarts on ANY exit (including clean drains); `KeepAlive={SuccessfulExit:false}` will NOT restart a clean (exit-0) shutdown — pick `true` for an always-on agent, and add `ThrottleInterval` to avoid crash-loops.
 
 
-## Non-interactive / remote PATH false-negatives (ssh · launchd · cron · Hermes) — MANDATORY (2026-06-19)
+## Non-interactive / remote PATH false-negatives (ssh · launchd · cron · agent runner) — MANDATORY (2026-06-19)
 
 `ssh host 'cmd'` (BatchMode), launchd agents, and cron run with a **bare PATH** that excludes
 Homebrew (`/opt/homebrew/bin`) and `~/.local/bin`. The failures below are NOT real — they are PATH:
 
-- `ssh host 'which node'` / `which hermes` / `which brew` → "not found" even when installed
-  (`/opt/homebrew/bin/node`, `~/.local/bin/hermes`). **Probe explicit absolute paths**; never
+- `ssh host 'which node'` / `which <agent-runner>` / `which brew` → "not found" even when installed
+  (`/opt/homebrew/bin/node`, `~/.local/bin/<agent-runner>`). **Probe explicit absolute paths**; never
   conclude "not installed" from `which` in a non-interactive shell.
 - A tool invoked by launchd/cron dies with "command not found" → **pin the absolute interpreter
   path** in the shim/plist (`/opt/homebrew/bin/node script.mjs`) and set `PATH` in the plist
@@ -390,8 +390,8 @@ Homebrew (`/opt/homebrew/bin`) and `~/.local/bin`. The failures below are NOT re
 - Remote **zsh aborts the whole `ssh 'script'`** on an unmatched glob (`/path/*/bin`) — quote globs
   or wrap in `bash -lc`.
 
-Reference incident (caltrans-pra → mac-mini): `ssh mac-mini 'which node'` said "not found" (node was
-`/opt/homebrew/bin/node v26`); `hermes cron list | grep caltrans` said NO-JOB (hermes at
+Reference incident (records CLI → remote runner): `ssh runner-host 'which node'` said "not found" (node was
+`/opt/homebrew/bin/node v26`); `<agent-runner> cron list | grep records` said NO-JOB (the runner at
 `~/.local/bin`, off the BatchMode PATH) — the job WAS registered. Both were PATH false-negatives,
 not missing artifacts. Verify on the runner via the **real invocation path**, with an explicit PATH.
 

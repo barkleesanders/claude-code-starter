@@ -4,18 +4,18 @@
 
 | Use case | Tool |
 |----------|------|
-| **Live page debugging** (logged-in, real data, current state) | **fcdp** (`/chrome`) ← prefer |
+| **Live page debugging** (logged-in, real data, current state) | **your browser CLI** (`/chrome`) ← prefer |
 | **E2E / headless testing** (fresh session, no login needed) | agent-browser |
-| **Performance tracing** (Core Web Vitals, traces) | `fcdp trace` / `fcdp throttle` (real profile) or chrome-devtools-mcp on a disposable browser |
+| **Performance tracing** (Core Web Vitals, traces) | `<browser-cli> trace` / `<browser-cli> throttle` (real profile) or chrome-devtools-mcp on a disposable browser |
 
-### fcdp — your REAL logged-in Chrome (Preferred; full recipe in `/chrome`)
+### your browser-automation CLI — your REAL logged-in Chrome (Preferred; full recipe in `/chrome`)
 
 Drives the actual Default profile through our own extension + bridge: tabs already open,
 cookies intact, no re-login, no clone. The old `chrome-cdp` (`cdp.mjs`, `:9222`) was REMOVED
 2026-07-14 — do not use it.
 
 ```bash
-F=~/tools/fcdp/fcdp                # NOT on PATH in the agent shell — full path
+F=<browser-cli>                # NOT on PATH in the agent shell — full path
 $F tabs                            # list tabs -> tabId,url,title
 $F open <url> [--reuse]            # new tab (cached active); --reuse re-navigates an existing one
 $F read | text | find "<css|text>" | shot [file.png]
@@ -25,8 +25,8 @@ $F console --secs 8 --reload | network --secs 8 --reload
 $F pdf | intercept --secs 5 | throttle | trace | raw <CDP.Method> '<json>'
 ```
 
-**Prereq:** the launchd bridge `com.barklee.fcdp-bridge` running (`bridge socket not found` →
-see `/chrome` Step 0). Unattended/concurrent runs use `fcdp-job <url> <cmd…>` for an isolated tab.
+**Prereq:** the launchd bridge `com.example.browser-bridge` running (`bridge socket not found` →
+see `/chrome` Step 0). Unattended/concurrent runs use `<browser-cli>-job <url> <cmd…>` for an isolated tab.
 
 ---
 

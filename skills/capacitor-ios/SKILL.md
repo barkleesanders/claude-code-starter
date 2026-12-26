@@ -1,10 +1,10 @@
 ---
 name: capacitor-ios
 description: >-
-  Phased super-skill that turns a web app (improvebayarea.com or any Cloudflare
+  Phased super-skill that turns a web app (example.com or any Cloudflare
   Workers / SPA / PWA site) into a store-ready native iOS app with Capacitor — end
   to end. Use when the user wants to "make this an iOS app", "wrap the site", "ship
-  improvebayarea to the App Store", add camera/geolocation/push to a web app, set up
+  my site to the App Store", add camera/geolocation/push to a web app, set up
   live web updates without App Store resubmission, build/run/test the app on the iOS
   Simulator, or asks how the web↔app update loop works. Detects the active phase and
   loads only that phase's reference file, the way /code loads only the relevant
@@ -90,6 +90,6 @@ For an existing site, the Capacitor-vs-Expo decision is settled: **Capacitor** (
 
 ## Quick start
 
-> "Use capacitor-ios to wrap improvebayarea.com with photo + location reporting, set up Capgo live updates, build + test it on the simulator, and run the ship gate."
+> "Use capacitor-ios to wrap example.com with photo + location reporting, set up Capgo live updates, build + test it on the simulator, and run the ship gate."
 
 Run A→B→C→D(+GATE 2)→E. After launch, every change goes through GATE 1 first.

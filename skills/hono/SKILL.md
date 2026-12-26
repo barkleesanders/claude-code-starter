@@ -117,7 +117,7 @@ grep -rln 'hono/jsx' src/                            # ZERO files => no server J
 Any page a human reads must reach the browser via `c.html(<Page/>)`. `ASSETS.fetch` is for
 **assets** — `.js`, `.css`, images, fonts — never for the document.
 
-**Reference incident (2026-08-31, improvecortland).** Built the Worker in Hono, wrote the portal
+**Reference incident (2026-08-31).** Built the Worker in Hono, wrote the portal
 as `public/index.html`, and reported the site as built on Hono. The user asked *"did you build
 this on hono framework btw like /code says to"* — the honest answer was *partially*. The
 conversion afterwards was ~30 minutes and had one non-obvious constraint worth stealing:
@@ -125,7 +125,7 @@ conversion afterwards was ~30 minutes and had one non-obvious constraint worth s
 **Converting static-HTML → SSR when tests execute the shipped page.** The harnesses regex-
 extracted JS out of `public/index.html` and ran it, so deleting that file would have broken
 them. The fix is better than the original on both axes: move the executable blocks into a real
-`public/foil-core.js`, `<script src>` it from the SSR page, and point the tests at that file.
+`public/records-core.js`, `<script src>` it from the SSR page, and point the tests at that file.
 One source, no HTML parsing in the test, and the tests still execute **the shipped bytes**.
 Deleting the old `index.html` then doubles as a free negative control — the suites would fail if
 they were still reading it. Keep DOM-touching wiring in a separate `public/ui.js`, because the

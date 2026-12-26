@@ -106,7 +106,7 @@ comment breaks it exactly as easily — and `tsc --noEmit`, `vite build`, `wrang
 parse, because none of them ever parse that string. The failure appears only in a user's
 browser, as a dead page.
 
-**Reference incident (2026-08-05, improvebayarea).** A `python3 -c` replace intended for a
+**Reference incident (2026-08-05, the second app).** A `python3 -c` replace intended for a
 COMMENT also rewrote real code inside the template literal:
 `setGeoFromSource(..., 'photo_exif', { force: true })` → `..., force:true)`. `tsc` exit 0,
 `vite build` exit 0, `wrangler deploy --dry-run` exit 0, **56 tests passed**. It was caught
@@ -138,7 +138,7 @@ process.exit(bad?1:0);
 
 Feed it the **rendered** HTML — `curl` the live page post-deploy, or call the render
 function in a test pre-deploy. As a permanent repo gate, make it a unit test over the
-render function (improvebayarea `src/geo_freeze.test.ts`, "inline browser bundle stays
+render function (the second app `src/geo_freeze.test.ts`, "inline browser bundle stays
 syntactically valid"), so it runs on every `vitest` rather than only when someone
 remembers. **Prove the guard can fail** — re-inject the exact corruption and confirm it
 reports `SyntaxError`; a guard that has never failed is a guard you have not tested. Note
@@ -238,7 +238,7 @@ npm audit 2>&1  # MUST show "found 0 vulnerabilities"
 
 ```bash
 # Scan source for production-toxic auth fallbacks. Fail the gate if any hit.
-PATTERNS='pk_test_|sk_test_|prime-rhino-99|\.clerk\.accounts\.dev|pk_(test|live)_[A-Za-z0-9_-]{20,}|sk_(test|live)_[A-Za-z0-9_-]{20,}'
+PATTERNS='pk_test_|sk_test_|old-instance-00|\.clerk\.accounts\.dev|pk_(test|live)_[A-Za-z0-9_-]{20,}|sk_(test|live)_[A-Za-z0-9_-]{20,}'
 
 # Allowlist: env files (intentional), test files, type-prefix detection constants in vendored SDKs (e.g. "pk_test_" as a string constant).
 HITS=$(grep -rEn "$PATTERNS" src/ 2>/dev/null \
@@ -253,7 +253,7 @@ fi
 
 # Same for the BUILT bundle — catch cases where the source is clean but a dependency baked it in.
 if [ -d dist ]; then
-  BUNDLE_HITS=$(grep -rE "pk_test_|sk_test_|prime-rhino-99|\.clerk\.accounts\.dev" dist/ 2>/dev/null \
+  BUNDLE_HITS=$(grep -rE "pk_test_|sk_test_|old-instance-00|\.clerk\.accounts\.dev" dist/ 2>/dev/null \
     | grep -v '\.map:' )
   if [ -n "$BUNDLE_HITS" ]; then
     echo "BLOCK: built bundle contains dev-instance auth references:"
@@ -267,7 +267,7 @@ fi
 
 | Provider | Dev fingerprint | Prod fingerprint |
 |---|---|---|
-| Clerk | `pk_test_*`, `*.clerk.accounts.dev`, `*.clerk.dev`, instance slug like `prime-rhino-99` | `pk_live_*`, `clerk.<your-domain>` |
+| Clerk | `pk_test_*`, `*.clerk.accounts.dev`, `*.clerk.dev`, instance slug like `<old-instance-slug>` | `pk_live_*`, `clerk.<your-domain>` |
 | Supabase | project ref ending in `-dev` or local URLs `localhost:54321` | live project ref + `<ref>.supabase.co` |
 | Auth0 | `<tenant>-dev.<region>.auth0.com` | `<tenant>.<region>.auth0.com` or custom domain |
 | Firebase | demo-* projectId, `localhost:9099` (auth emulator) | real projectId, `<project>.firebaseapp.com` |

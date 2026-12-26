@@ -1,6 +1,6 @@
 # Deployed-but-unmerged branches, stale PRs, and client source-map exposure
 
-Three related failure classes, all measured on AIVA-Frontend in Sept 2026, all
+Three related failure classes, all measured on your-app in Sept 2026, all
 invisible to a diff-conditioned gate. Tools:
 
 - `~/.claude/skills/ship/tools/deployed-unmerged-check.sh [repo] [--sha <deployed>]`
@@ -17,7 +17,7 @@ branch", GitHub Actions, Vercel/Netlify production branch…). The next push to
 main — anyone's, any time — rebuilds from main and **silently removes the fix
 from production**, with a green build and no error anywhere.
 
-**Measured instances (AIVA-Frontend):**
+**Measured instances (your-app):**
 | PR | Deployed from branch | Merged to main | Exposure |
 |---|---|---|---|
 | #276 durable SMS STOP | 0367e4c7 → 7e00d346 on 2026-09-11 | 2026-09-20 (this fix) | **9 days**; every main push in between (there were several) regressed STOP durability |
@@ -52,7 +52,7 @@ walk away. The two rules composed into the failure.
    auto-deploy because a wrong "no" is the expensive error. (`?worker_name=`
    list filters are rejected by that API — always go through the check-run.)
 4. **`ls a b c` is not a file test.** The first version printed `unknown` on
-   AIVA because `ls wrangler.json* wrangler.toml` exits 2 when any glob misses.
+   the app because `ls wrangler.json* wrangler.toml` exits 2 when any glob misses.
    Loop over candidates with `[ -f ]`.
 
 ## 2. Stale open PRs
@@ -66,7 +66,7 @@ deployed is class 1 above and blocks. Drafts are listed, never merged.
 
 **Shape.** `vite.config.ts` `build.sourcemap: true` (or `'inline'`, or Next's
 `productionBrowserSourceMaps: true`) → every served bundle carries
-`//# sourceMappingURL=` and the host serves the `.map` (AIVA: 1.55 MB, full
+`//# sourceMappingURL=` and the host serves the `.map` (the app: 1.55 MB, full
 `sourcesContent`, 17 first-party files — the entire unminified SPA).
 
 **Fix shape (two independent controls, both required):**
@@ -75,7 +75,7 @@ deployed is class 1 above and blocks. Drafts are listed, never merged.
 - host: `public/.assetsignore` with `*.map` — `@cloudflare/vite-plugin` merges
   it into `dist/client/.assetsignore`; wrangler applies gitignore rules to the
   asset walk (`WRANGLER_LOG=debug wrangler deploy --dry-run | grep 'Ignoring asset:'`).
-- lock both with a test (AIVA: `tests/client-sourcemaps-not-served.test.ts`).
+- lock both with a test (the app: `tests/client-sourcemaps-not-served.test.ts`).
 
 **Gate:** Phase 1.4s pre-deploy `sourcemap-exposure-check.sh <repo>` (config +
 built artifact); Phase 4.1 post-deploy `--live https://<origin>` (every script

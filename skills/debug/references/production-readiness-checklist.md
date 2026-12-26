@@ -208,7 +208,7 @@ curl -sI https://$DOMAIN -o /dev/null -w "%{http_code}\n"
 ```bash
 # VPS (Linux):
 sudo ufw status verbose              # or: sudo iptables -L -n
-# Expected public inbound: 22 (SSH, ideally Tailscale-only or key-only), 80, 443
+# Expected public inbound: 22 (SSH, ideally private-network-only or key-only), 80, 443
 # Everything else: DENY from 0.0.0.0/0
 
 # Cloud: check security group / network rules

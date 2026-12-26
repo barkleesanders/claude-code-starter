@@ -57,7 +57,7 @@ try {
 | Database error | 503 or 500 | Connection failed, query error |
 | Business logic validation | 400 or 422 | Bad input |
 
-### Real-World Case: AIVA Benefits Finder (2026-02-27)
+### Real-World Case: Search Feature (2026-02-27)
 - **Symptom**: "Unauthorized: Token verification failed" on every benefits search
 - **Root cause**: Clerk API call in the same try-catch was failing, but the catch returned 401
 - **Fix**: Split into JWT try-catch (401) and service try-catch (503)
@@ -79,7 +79,7 @@ Some city form platforms return a generic 500 for specific category/form combina
 - City platform uses a combined department/category field such as `request_type_id`
 
 ### Root Cause
-Some SF311/Verint form routes are category-specific. A non-default form can hard-fail on `/api/save` while the known-good default form succeeds with the same session and location data. In ImproveBayArea this happened with non-default SF categories after AI rewrite/resubmit; the correct fix was a controlled fallback, not changing auth, photo upload, or generic retry behavior.
+Some SF311/Verint form routes are category-specific. A non-default form can hard-fail on `/api/save` while the known-good default form succeeds with the same session and location data. In the civic app this happened with non-default SF categories after AI rewrite/resubmit; the correct fix was a controlled fallback, not changing auth, photo upload, or generic retry behavior.
 
 ### Quick Detection
 ```bash
@@ -127,7 +127,7 @@ if (isMunicipalFormHard500(result) && selectedCategory.city === "san-francisco")
 - Test asserts telemetry includes requested category id/label/form, response status, and fallback reason.
 - Live verification checks the returned city ticket in the official tracker, not just the app database.
 
-### Real-World Case: ImproveBayArea SF311 Resubmit (2026-05-09)
+### Real-World Case: the civic app SF311 Resubmit (2026-05-09)
 - **Symptom**: Resubmitting an SF ticket after "Improve with AI" failed with `SF311 save 500`.
 - **Root cause**: SF Verint accepted the known-good street-cleaning form but hard-500ed on specific alternate category forms.
 - **Fix**: Detect Verint save 500, fall back to the proven SF category, preserve the requested category in the description, and log structured fallback telemetry.
@@ -218,7 +218,7 @@ async function requireAdmin(c: Context<{ Bindings: Env }>) {
 // All call sites must await: requireAdmin(c) -> await requireAdmin(c)
 ```
 
-### Real-World Case: AIVA adminClerk.ts (2026-03-13)
+### Real-World Case: the app adminClerk.ts (2026-03-13)
 - **Symptom**: Referrals tab, user lookup, referrers list all showed "Could not load data" for `help@example.com`
 - **Root cause**: `requireAdmin()` was synchronous and metadata-only. Production admin has `is_admin=1` but no Clerk metadata role.
 - **Fix**: Made `requireAdmin` async with DB `is_admin` fallback; updated all 6 call sites from `requireAdmin(c)` to `await requireAdmin(c)`. Added `Context<{ Bindings: Env }>` type so `c.env.DB` was accessible.
@@ -248,7 +248,7 @@ async function requireAdmin(c: Context<{ Bindings: Env }>) {
 - Symptom appears AFTER you add structured prefixes/suffixes to a description that has user-typed content embedded
 - Truncation point is content-dependent, NOT length-dependent (verified by length probe)
 
-### Reference incident: Verint Request_description bracket truncation (improvebayarea.com, 2026-05-11)
+### Reference incident: Verint Request_description bracket truncation (your-app.example.com, 2026-05-11)
 
 - Recategorize policy emitted `[Originally categorized as: X]\n[Auto-routed via DPW-BSES catch-all...]\n\n${user_description}` and submitSf311Verint then appended `\n\n${navFooter(maps, address)}`
 - Filed description (mobile311 Open311) was 272 chars, ending right after the SECOND `]` — both user description AND navFooter (Google/Apple/OSM links + address line) dropped
@@ -325,20 +325,20 @@ curl -s "<upstream read api>/<id>" | jq -r '.description | length, .description'
 
 **Reference evidence (2026-05-14):**
 ```
-101004039744 — input.address = "212 Utah St" (street only)
-  → Open311 surfaces address = "212 Utah St", lat, long ✅
+<ticket-a> — input.address = "<street-address>" (street only)
+  → Open311 surfaces address = "<street-address>", lat, long ✅
 
-101004053642 — input.address = "118 King St, San Francisco, CA, 94107"
+<ticket-b> — input.address = "<street-address>, San Francisco, CA, <zip>"
   → Open311 returns address = null, no lat, no long (5+ hours after filing) ❌
 ```
 
 Both tickets ended up on the same DPW-BSES catch-all form (`pw_street_sidewalkdefect`). Coords for both have valid EAS rows with `cnn` set. The only delta was the shape of `input.address`.
 
-**Fix:** Send the **street-only chunk** (first non-empty comma-separated segment) to `sf_full_address` and `Location_description`. Keep the FULL address inside `Request_description` via the navFooter so dispatch crew still see city/state/zip for context. See `streetOnlyAddress()` in `src/sf311.ts` and `streetOnlyAddress (Hayes-King structured-location fix, 2026-05-14)` test block in `src/sf311.test.ts`.
+**Fix:** Send the **street-only chunk** (first non-empty comma-separated segment) to `sf_full_address` and `Location_description`. Keep the FULL address inside `Request_description` via the navFooter so dispatch crew still see city/state/zip for context. See `streetOnlyAddress()` in `src/sf311.ts` and `streetOnlyAddress (structured-location fix, 2026-05-14)` test block in `src/sf311.test.ts`.
 
 **⚠️ DEEPER root cause found 2026-08-12 — the field content was never the whole story.** Even with a fully-populated, correctly-formatted structured-location bundle (EAS enrichment OR the city's own reverse-geocode fields), Verint STILL surfaced `address`/`lat`/`long` NULL in Open311 for hours. The missing step is a session-level PROPERTY BIND that SF.gov's own form makes and the field-merge skipped:
 1. `POST /api/custom?action=sfpw-reverse-geocode` → authoritative bundle incl. `VerintObjectReferenceID` (form-agnostic — works for pw_/mta_/puc_/rpd_/cs_).
-2. `POST /api/setobjectid?objecttype=property&objectid=<VerintObjectReferenceID>&loaddata=true` on the SAME session — **this is what makes the location stick.** Without it the backend treats the `sf_*` fields as unvalidated citizen input and drops them; with it, ticket `101004608311` populated in Open311 in 2 min vs 4 field-merge-only controls null at 23-123 min. Implemented in `reverseGeocodeVerint()` (`src/sf311.ts`); exclude routing fields (`sf_jurisdiction`/`le_queue`) — `applyRoutingContext()` owns those. Monitored via `revgeo:{ok,bind_fail,miss}` KV counters + `/api/admin/revgeo-health` + a 30-min Telegram alert on `down` (see [[negative-control-gate]] Corollary D and `reference_sf311_verint_direct_api.md`). Lesson: when a structured-location merge is byte-perfect but the upstream still drops it, the upstream is doing a BIND/validation step your merge skipped — read its own client's full call sequence, don't just match the save payload.
+2. `POST /api/setobjectid?objecttype=property&objectid=<VerintObjectReferenceID>&loaddata=true` on the SAME session — **this is what makes the location stick.** Without it the backend treats the `sf_*` fields as unvalidated citizen input and drops them; with it, ticket `<ticket-c>` populated in Open311 in 2 min vs 4 field-merge-only controls null at 23-123 min. Implemented in `reverseGeocodeVerint()` (`src/sf311.ts`); exclude routing fields (`sf_jurisdiction`/`le_queue`) — `applyRoutingContext()` owns those. Monitored via `revgeo:{ok,bind_fail,miss}` KV counters + `/api/admin/revgeo-health` + a 30-min Telegram alert on `down` (see [[negative-control-gate]] Corollary D and `reference_sf311_verint_direct_api.md`). Lesson: when a structured-location merge is byte-perfect but the upstream still drops it, the upstream is doing a BIND/validation step your merge skipped — read its own client's full call sequence, don't just match the save payload.
 
 **Closed-loop verification protocol:**
 1. File a test ticket with a **long-form** `input.address` (with city/state/zip).
@@ -378,7 +378,7 @@ The original Pattern #21 fix added `streetOnlyAddress()` to normalize Verint inp
 
 ## Pattern 22: SF311 Verint async-caseid is server-config, not client-fixable (2026-05-14)
 
-**Symptom:** Some SF311 ticket submissions through our worker return a UUID `ref` (e.g. `kdf-c2b25843-7715-4ec7-a266-89...`) instead of a numeric 101004… caseid. The user sees a "tracking ref" + handoff to SF.gov instead of a clean filed-case confirmation. The reference ticket `https://mobile311.sfgov.org/tickets/101004046487` got a clean caseid; sibling submissions from the same submitter at SFMTA categories don't.
+**Symptom:** Some SF311 ticket submissions through our worker return a UUID `ref` (e.g. `kdf-xxxxxxxx-xxxx-xxxx-xxxx-xx...`) instead of a numeric 1010xx… caseid. The user sees a "tracking ref" + handoff to SF.gov instead of a clean filed-case confirmation. The reference ticket `https://mobile311.sfgov.org/tickets/<ticket-e>` got a clean caseid; sibling submissions from the same submitter at SFMTA categories don't.
 
 **Forms affected (Verint async by SF IT design):** `pw_graffiti`, `pw_street_sidewalkdefect`, `pw_damaged_property`, `pw_litter_receptacles`, `pw_tree_maintenance`, `mta_signs`, `cs_block_street_sidewalk`. User-mode submits at the 5 DPW forms now auto-recategorize to BSES catch-all (`pw_street_cleaning`, sync) and get instant caseid; the 2 SFMTA forms (`mta_signs`, `cs_block_street_sidewalk`) can't recategorize (BSES doesn't cross-agency-route to SFMTA per codebase comment at `sf311.ts:103-105`) so they keep returning ref.
 
@@ -404,7 +404,7 @@ The original Pattern #21 fix added `streetOnlyAddress()` to normalize Verint inp
 ## Pattern 23: Third-party signal-extractor false-negatives because tests used synthetic fixtures (2026-05-27)
 
 **Symptom (verbatim from logs / user reports):**
-- "every IBA-submitted DBI complaint shows up as `validation` error" — but the city actually recorded them all
+- "every app-submitted DBI complaint shows up as `validation` error" — but the city actually recorded them all
 - "form was rejected but I see it on DataSF" / "filed via API failed but appeared at the agency"
 - "`{ok: false, error: 'validation', message: 'DBI re-rendered the form'}`" — but no validation actually fired
 - Tests pass (often a "returns ok=true on parsable success page" test using a hand-written fragment) while production is 100% broken
@@ -490,7 +490,7 @@ If any match in a diff that touches third-party-response parsing: **BLOCK** unti
 
 ## Pattern 36: Experience Cloud catalog-and-submit envelope (MyLA311, 2026-08-15)
 
-**Class:** Salesforce Experience Cloud / Aura ApexAction civic portals — and any sibling whose "catalog" is a list of labels, whose IDs remint per session, and whose SUCCESS envelopes nest the real payload. The day-long Improve LA pass was this class, not a locator-only bug. `/code` builds against it; `/debug` diagnoses it; `/ship` refuses to deploy a catalog that faked it.
+**Class:** Salesforce Experience Cloud / Aura ApexAction civic portals — and any sibling whose "catalog" is a list of labels, whose IDs remint per session, and whose SUCCESS envelopes nest the real payload. A day-long debugging pass was this class, not a locator-only bug. `/code` builds against it; `/debug` diagnoses it; `/ship` refuses to deploy a catalog that faked it.
 
 ### A. Locator bind — address on the wrapper, not the Case
 
@@ -500,9 +500,9 @@ If any match in a diff that touches third-party-response parsing: **BLOCK** unti
 - **All Service Requests** finds it only with Status=New; `caseAddress` is `", , CA."` and `caseStreetAddress` is null
 - Socrata 2026 (`data.lacity.org/resource/2cy6-i7zn.json?casenumber=NNNNNNNN`, **no `C-` prefix**) has lat/lng and no `locator_gis_returned_address`
 - Status stays `New` while sibling graffiti cases from the official client go `Workorder Created` the same minute
-- Searching `C-04342632` on the **2025** dataset (`h73f-gn57`) returns [] — that dataset ends 2025-11
+- Searching `C-00000000` on the **2025** dataset (`h73f-gn57`) returns [] — that dataset ends 2025-11
 
-**Root cause (decompiled `c/laCaseCreationFlow.submitRequest` + `c/laRiDetails` + live case C-04342632):**
+**Root cause (decompiled `c/laCaseCreationFlow.submitRequest` + `c/laRiDetails` + live case C-00000000):**
 
 The official client writes location in THREE places. We only filled the form wrapper:
 
@@ -513,9 +513,9 @@ The official client writes location in THREE places. We only filled the form wra
 A lat/lng-only `sObjCase` inserts successfully. Salesforce then renders `caseAddress: ", , CA."`. Empty contact (`bIsLogin:false`) also keeps the case out of **My Requests** (`?q=true`).
 
 **Lookup contract (view-service-request):**
-`POST /s/sfsites/aura` → `X11_ViewServiceRequestsController.getSearchRequests` with `userSearch` JSON `{isViewAllRequest, startDate, endDate, requestStatus, requestType, requestId, councilDistrict, neighbourhoodCouncilName, isFollowRequest}`. `requestId` accepts `C-04342632`. Default **My Requests** view is `isViewAllRequest:false`. Cookie-jar replay without the live Aura CSRF → `invalid_csrf`; capture the POST from the real tab (`fhar rec`).
+`POST /s/sfsites/aura` → `X11_ViewServiceRequestsController.getSearchRequests` with `userSearch` JSON `{isViewAllRequest, startDate, endDate, requestStatus, requestType, requestId, councilDistrict, neighbourhoodCouncilName, isFollowRequest}`. `requestId` accepts `C-00000000`. Default **My Requests** view is `isViewAllRequest:false`. Cookie-jar replay without the live Aura CSRF → `invalid_csrf`; capture the POST from the real tab (`fhar rec`).
 
-**Fix (improve-la `src/la311.ts`):**
+**Fix (`src/la311.ts`):**
 - `parseFullAddress` + `buildSObjCase` put street/city/zip on the Case sObject
 - `buildCreateCaseEnvelope` emits the official named params (`sObjCase`, `sObjContact`, `sCaseQuestionJSON`, `sFileLinks`, `isSNC`, `addressDetails`)
 - live `submitCase` throws `MissingAddressError` if street/zip are empty
@@ -549,7 +549,7 @@ These rules are why the first "file every listed type" pass took a full day. Loa
 
 9. **KV/catalog version.** A schema change (ids, models, `captureFailure`) that does not bump the cache key keeps serving the CSRF-era snapshot. MyLA311: `la311:catalog:v4`.
 
-10. **Proof budget.** One representative live file **twice** of a pin-only type (Street Sweeping `C-04343038/039`, graffiti `C-04343078/079`). Not 77 tickets. Then `/ship` + cache-busted `GET /api/categories` matching the structural counts (ids / captured / captureFailure / dummy=0 / CSRF=0 / submittable). `/code` does not `wrangler deploy`.
+10. **Proof budget.** One representative live file **twice** of a pin-only type (Street Sweeping `C-00000001/002`, graffiti `C-00000003/004`). Not 77 tickets. Then `/ship` + cache-busted `GET /api/categories` matching the structural counts (ids / captured / captureFailure / dummy=0 / CSRF=0 / submittable). `/code` does not `wrangler deploy`.
 
 **Design-time order (so the next build does not relearn this):**
 1. Confirm Experience-shell (`facade.textproto`) → decompile site LWC.
@@ -643,7 +643,7 @@ original ordering. An order test that cannot fail documents nothing.
 Do **not** "fix" it by deleting one of the writers unless that source is truly
 dead — in the reference incident both were deliberate features.
 
-**Reference incident (2026-08-24, improvebayarea).** Reposting a 311 report with
+**Reference incident (2026-08-24, your-app).** Reposting a 311 report with
 an updated photo filed the *original* ticket's image to the city, silently.
 `src/index.ts` appended prior-ticket photos before `body.photo_data_url`, and
 nine call sites file `submitPhotoDataUrls[0]` because most city backends carry
@@ -701,7 +701,7 @@ const eaten = [...client.matchAll(/\/\^?\[?\^?([dswWSbB])[+*{]/g)];
 expect(eaten.map(m => m[0])).toEqual([]);
 ```
 
-**Why this earns its own pattern:** on improvebayarea (2026-08-25) the guard
+**Why this earns its own pattern:** on your-app (2026-08-25) the guard
 written for two regexes I had just broken immediately found **two PRE-EXISTING
 shipped instances** nobody was looking for — `isNumericTicketId` had been
 `/^d+$/` in production, so a successful SF311 submit that returned a real
@@ -724,10 +724,10 @@ integration as "constantly failing."
 artifact and RE-ROUTES it under label Y in its own records; any matcher that
 requires label agreement now discards *your own artifact* as a stranger's.
 
-**Reference incident (2026-08-26, improvebayarea SF311).** 12 of 12 pending
+**Reference incident (2026-08-26, your-app SF311).** 12 of 12 pending
 refs in production KV were stuck. Ground truth, measured at the city: ref
 `BRO63TC4` was filed under our category "Graffiti"; SF opened case
-`101004662191` **2m29s later, 130m away — inside every tolerance the resolver
+`<ticket-d>` **2m29s later, 130m away — inside every tolerance the resolver
 checked** — but labeled it `service_name: "Street or sidewalk cleaning"`. The
 substring-either-direction name gate rejected it. A sibling case had already
 been **worked and CLOSED by the city** while our UI showed "getting case
@@ -807,7 +807,7 @@ httpRequestsAdaptiveGroups(filter:{datetime_geq:$since, edgeResponseStatus_geq:5
                     edgeResponseStatus originResponseStatus } }
 ```
 
-**Reference incident (2026-08-29, improvebayarea).** 32.5% of the zone's
+**Reference incident (2026-08-29, your-app).** 32.5% of the zone's
 requests were 5xx — 423 of 1,301 over 6h. Every manual probe returned 200 in
 0.69–1.34s. Attribution settled it in one query: **523 of 523 522s over 12h
 landed at :02–:03 past the hour**, ~44/hour = exactly `CITIES.length` (43) +
@@ -819,7 +819,7 @@ like a total outage.
 **a Worker cannot `fetch()` its own Custom Domain.** Cloudflare does NOT
 re-dispatch a same-zone subrequest back into the Worker — it forwards the
 request to the *zone origin*. A Workers-only zone has no origin
-(`improvebayarea.com` → `AAAA 100::`, the RFC 6666 discard prefix), so every
+(`your-app.example.com` → `AAAA 100::`, the RFC 6666 discard prefix), so every
 such fetch hangs until the edge gives up: **522 / origin=0, every time.** CF
 documents this exactly (`workers/configuration/routing/routes`; workerd#787).
 The code's comment asserted the *opposite* mechanism as established fact.
@@ -828,7 +828,7 @@ Probe it in one line: `curl --resolve host:443:[100::] https://host/` → exit 2
 **Three sibling lessons the same incident produced, each worth its own check:**
 
 1. **A test can encode the bug as a requirement.** `prewarm.test.ts` asserted
-   that the cron **does** fetch `improvebayarea.com/dashboard/<city>` — the
+   that the cron **does** fetch `your-app.example.com/dashboard/<city>` — the
    exact behavior causing the outage. It passed for months because a **mocked
    `fetch` returns 200** and therefore *cannot observe* the failure mode. A
    mock that cannot express the failure makes the test worse than absent: it
@@ -867,11 +867,11 @@ somewhere else — a `*.workers.dev` twin, a `*.pages.dev` project, a preview UR
 still serving copy the real site has since retracted. Nothing alerts. Every gate
 is green, and every gate is *right* to be.
 
-**Reference incident (2026-08-31, example).** Worker `aiva-claims` served a
-nine-month-old copy of the AIVA site at `aiva-claims.<subdomain>.workers.dev`,
-still advertising the RETIRED outcome claim *"up to a 100% disability rating in
-as little as 80 days — up to 43% faster"* while `example.com` had changed to
-*"Processing times vary."* For a VA-claims nonprofit that is a compliance-shaped
+**Reference incident (2026-08-31, example).** Worker `app-old` served a
+nine-month-old copy of the the app site at `app-old.<subdomain>.workers.dev`,
+still advertising the RETIRED outcome claim *"results in as little as N days —
+up to X% faster"* while `example.com` had changed to
+*"Processing times vary."* For a regulated claim that is a compliance-shaped
 exposure, not just duplicate content.
 
 ### Why nothing caught it — this is a SCOPE gap, not a trigger gap
@@ -895,8 +895,8 @@ reachable worker actually SERVING, and does it contradict a live site?**
 ### Three matching signals that DO NOT work — all measured on the real incident
 
 1. **`og:title` / `<title>`.** The obvious key, and self-defeating: a stale copy
-   is stale *because* its title drifted. Copy said `AIVA Claims Assistant`; live
-   site said `Donor-Funded VA Claim Help For Veterans | AIVA`. Matching on title
+   is stale *because* its title drifted. Copy said `Example Assistant`; live
+   site said `Affordable Help For Customers | Example`. Matching on title
    requires agreement on the exact field the defect mutates — Pattern #39's
    lesson one layer over: **never key on a label the thing you are detecting is
    free to change.** The first version of the detector did exactly this and
@@ -973,7 +973,7 @@ body.
 **Not this class.** Preview, search, "improve with AI", and other non-persist
 async buttons should re-enable. Use disable-while-await there.
 
-**Reference incident (2026-09-16, improvebayarea).** Submit awaited
+**Reference incident (2026-09-16, your-app).** Submit awaited
 `resolveSubmitCapability` while both buttons stayed enabled; success `finally`
 re-enabled; `startSubmitCooldown` existed and was never called. Two taps filed
 twice. Fix (`cfdf667`): `beginSubmitAttempt()` sync-locks before any await;
@@ -1037,7 +1037,7 @@ intercepted with a 503 so nothing is filed, a control arm with GPS + WebGL, and
 **two runs per arm**. Record per tap: dialogs, POSTs, the funnel's reason, the
 control's `data-*-hold`, and the state the guard read (accuracy, source). The
 assertion is per tap: **posted OR visible hold, never neither**, and dialogs = 0.
-Reference harness: improvebayarea `tests/vm-submit-repro.mjs` (`ASSERT=1` exits
+Reference harness: your-app `tests/vm-submit-repro.mjs` (`ASSERT=1` exits
 non-zero on the first silent tap).
 
 **Tests that count.** String-level tests must brace-match the real handler body
@@ -1049,11 +1049,11 @@ must stub the funnel's clear/abort too, or it fails with `X is not defined` —
 grep all harnesses (`grep -l "resetReportState\|unlock.*ForNewReport" src/*.test.ts`)
 when adding a call inside those functions.
 
-**Reference incident (2026-09-18, improvebayarea).** A muse.ai VM agent tapped
+**Reference incident (2026-09-18, your-app).** A VM agent tapped
 Submit four times on `/?city=oakland`: "zero errors, no confirmation". Repro 2x2:
 tap 1 eaten by `address_unresolved` (Census 0 matches, Mapbox dead without a
 token), tap 2 by `low_accuracy` (IP seed at SF City Hall for an Oakland page),
-tap 3 opened `confirm()` (Caltrans opt-in) and was dismissed, tap 4 finally
+tap 3 opened `confirm()` (agency opt-in) and was dismissed, tap 4 finally
 POSTed; meanwhile MapLibre threw on WebGL and a rAF retry re-ran the constructor
 (302 → 1781 canvases in 40 s). Fix `970ead0`+`6b35a12`: `holdSubmit`/
 `askInlineChoice`/`abortInlineChoice`, map latch + fallback, IP-seed snap,
@@ -1071,9 +1071,9 @@ builds the funnel; `/debug` routes "tapped N times, nothing happened" here.
 
 ## Pattern 44: One response shape cannot serve two client generations — mirror the upstream server, emit BOTH (2026-10-06)
 
-**Symptom:** a self-hosted reimplementation of a vendor server (Bitwarden/Vaultwarden-style, Matrix, S3, an OAuth IdP) suddenly fails for SOME clients before the real operation is even attempted. Bitwarden case: browser extension never tried the master password and showed *"KDF config response does not contain a valid KDF type"*; other clients behaved differently.
+**Symptom:** a self-hosted reimplementation of a vendor server (Bitwarden-style, Matrix, S3, an OAuth IdP) suddenly fails for SOME clients before the real operation is even attempted. Bitwarden case: browser extension never tried the master password and showed *"KDF config response does not contain a valid KDF type"*; other clients behaved differently.
 
-**Root cause (warden-worker on Cloudflare, `vault.example.com`):** commit `186a37e` "upgraded" `/identity/accounts/prelogin` to a guessed new format `{"kdf":{"KdfType":0,"Iterations":...}}`. That shape matched **neither** generation:
+**Root cause (my-worker on Cloudflare, `vault.example.com`):** commit `186a37e` "upgraded" `/identity/accounts/prelogin` to a guessed new format `{"kdf":{"KdfType":0,"Iterations":...}}`. That shape matched **neither** generation:
 - clients ≥ 2026.9 POST `/identity/accounts/prelogin/password` and parse `KdfSettings` + `Salt` (`bitwarden/clients` `password-prelogin.response.ts` → `KdfConfigResponse`, which throws when `KdfSettings` is missing);
 - older clients (bundled web vault, mobile) read the FLAT `kdf` / `kdfIterations` / `kdfMemory` / `kdfParallelism` numbers the commit removed.
 
@@ -1087,4 +1087,4 @@ The official server (`bitwarden/server` `PasswordPreloginResponseModel`) returns
 3. Pin it with a serialization test asserting BOTH shapes, and prove it armed (drop one field → test fails).
 4. Error text that names a field the server never sends (`KdfSettings`) points straight at the client parser — grep the upstream client for the message.
 
-**Deploy traps for this repo (`~/projects/warden-worker`):** always `wrangler ... -c ~/projects/warden-worker/wrangler.toml` (bare `wrangler` walks up to `~/wrangler.jsonc` = hospital-ledger). Homebrew rustc has no wasm32 target and wrangler's custom build ignores PATH: build by hand with `PATH=~/.rustup/toolchains/1.91.1-aarch64-apple-darwin/bin:~/.cargo/bin:$PATH worker-build --release --locked`, then deploy from a temp copy of `wrangler.toml` with the `[build]` block removed. GitHub Actions deploy is broken (no CLOUDFLARE_API_TOKEN secret) — prod deploys are manual.
+**Deploy traps for this repo (`~/projects/my-worker`):** always `wrangler ... -c ~/projects/my-worker/wrangler.toml` (bare `wrangler` walks up to `~/wrangler.jsonc` = an unrelated project). Homebrew rustc has no wasm32 target and wrangler's custom build ignores PATH: build by hand with `PATH=~/.rustup/toolchains/1.91.1-aarch64-apple-darwin/bin:~/.cargo/bin:$PATH worker-build --release --locked`, then deploy from a temp copy of `wrangler.toml` with the `[build]` block removed. GitHub Actions deploy is broken (no CLOUDFLARE_API_TOKEN secret) — prod deploys are manual.

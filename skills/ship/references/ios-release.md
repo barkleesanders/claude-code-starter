@@ -93,7 +93,7 @@ Hard rules:
    `/bin/bash ~/.claude/skills/ship/tools/ios-scene-lifecycle-check.sh <repo>` must exit 0.
    Exit 1 = the app will crash AT LAUNCH on iOS 27 (no UIScene adoption) or will silently
    lose OAuth/universal-link returns (no scene URL forwarding). Exit 2 = unmeasured — not a
-   pass. This is what shipped ImproveBayArea build 14 as a launch crash on 2026-09-28: it was
+   pass. This is what shipped the second app build 14 as a launch crash on 2026-09-28: it was
    VALID in TestFlight and launched on the iOS 26.5 simulator. Fix recipe:
    `~/.claude/skills/shared/ios-app-dev-release-traps.md` §1–2.
 7. **ASC + signing plumbing:** prefix every `asc` command with `ASC_BYPASS_KEYCHAIN=1` (creds
@@ -107,15 +107,15 @@ results attached to their candidate SHA and inputs; rerun invalidated checks and
 refresh ASC state before upload. Do not restart every completed gate just because
 the user repeated `/ship`.
 
-## 4.7.1 — Capacitor OTA publish (web-class; the AIVA pattern)
+## 4.7.1 — Capacitor OTA publish (web-class; the app pattern)
 
 **Web first, then app, one build.** The same `dist/client` the web deploy
 shipped gets zipped and published to the self-hosted capgo-updater backend.
 
-For AIVA this is automatic: `./ship.sh` already runs
+For the app this is automatic: `./ship.sh` already runs
 `scripts/publish-ota-bundle.sh` after `wrangler deploy` (zip → R2
 `app-bundles/` → KV `app_updates:channel:production` → cache-busted live
-verify). Project doc: `~/AIVA-Frontend/docs/mobile-ota.md`.
+verify). Project doc: `~/your-app/docs/mobile-ota.md`.
 
 Gates (BLOCKING):
 - The publisher's git-diff guard REFUSES the OTA push if native-affecting
@@ -196,7 +196,7 @@ Gates (BLOCKING):
    review, ~<24h) — treat it as an outward submission needing user consent.
    Internal groups: no review, but testers must be ASC team members (≤100).
 5b. **Listing prep via API (no web UI needed for most of it)** — verified
-   2026-06-12, AIVA: version metadata via `asc localizations update`
+   2026-06-12, the app: version metadata via `asc localizations update`
    (description/keywords/urls/promo); subtitle + privacyPolicyUrl via
    `asc metadata pull` → edit `app-info/<locale>.json` → `asc metadata push`;
    categories via raw PATCH `/v1/appInfos/<id>` relationships; age rating via
@@ -208,22 +208,22 @@ Gates (BLOCKING):
    `${local-id}` placeholder ids, not territory codes (409 otherwise);
    review details via POST `/v1/appStoreReviewDetails` — `contactPhone` is
    REQUIRED (never fabricate; get from user). Mint API JWTs with openssl
-   only (ES256) — see `~/AIVA-Frontend/scripts/asc-prep.sh` (`status` audit
+   only (ES256) — see `~/your-app/scripts/asc-prep.sh` (`status` audit
    + guarded `submit`). Universal apps (`TARGETED_DEVICE_FAMILY = "1,2"`)
    REQUIRE 13" iPad screenshots (2064×2752). App Privacy nutrition labels
    + EU DSA trader status have NO public API — ASC web UI only.
 5c. **Physical iOS-27 launch + acceptance (BLOCKING before "shipped"/"fixed")**: install the
    processed build on the physical iPhone (TestFlight Update, or drive TestFlight with
-   controlphone), then prove it launched on the newest iOS — not the simulator you happen to
+   `<device-cli>`), then prove it launched on the newest iOS — not the simulator you happen to
    have:
    ```bash
    xcrun devicectl device info apps --device <UDID> | grep <bundle>    # new build number present
    xcrun devicectl device info processes --device <UDID> | grep '/App.app/App'   # running PID
    xcrun devicectl device info crashes --device <UDID>                 # no new .ips
-   ~/projects/iphonectl/bin/controlphone screenshot launched.png        # rendered UI
+   <device-cli> screenshot launched.png        # rendered UI
    ```
-   For UI fixes, run the change's acceptance on the device with controlphone
-   (`iphonectl-setup wda` once, then `controlphone tap/swipe/screenshot`). Native-modal /
+   For UI fixes, run the change's acceptance on the device with `<device-cli>`
+   (set up once, then `<device-cli> tap/swipe/screenshot`). Native-modal /
    safe-area fixes must open AND cancel the iOS full-screen modal (file input → Take Photo),
    then scroll and open every top-nav menu. Device-driving traps (mobile-mcp times out on
    iOS 27, stale tunnel, ports 8100/8101): `shared/ios-app-dev-release-traps.md` §4.
@@ -286,7 +286,7 @@ rows.
   an older runtime is not launch proof.
 - BLOCK native upload with a duplicate build identity; increment the build number
   for another TestFlight build. A marketing-version bump alone is not the rule.
-- Auth ground truth: asc key R7RQM8U3QY + issuer in `~/.asc/config.json`;
+- Auth ground truth: asc key <key-id> + issuer in `~/.asc/config.json`;
   Clerk origin changes via the pre-authenticated `clerk` CLI (`clerk doctor`
   first — never ask for sk_live). Least-privilege on Clerk
   `allowed_origins`: only origins for platforms that exist.

@@ -13,7 +13,7 @@ the native capabilities that clear Apple's minimum-functionality bar.
 ## Phase A — Wrap
 
 > ⚠️ **STEP 0 — Static vs SSR (decide this BEFORE anything else).** Capacitor's bundled
-> mode needs a folder of **static** built assets (`webDir`). **improvebayarea is Hono SSR
+> mode needs a folder of **static** built assets (`webDir`). **the example app is Hono SSR
 > on a Cloudflare Worker** (`main = src/index.ts`, deps `hono`+`jose`; `public/` holds only
 > OG/favicons) — it renders HTML server-side and emits **no static `dist/` of the app**.
 > So `--web-dir=dist` does NOT apply as-is. Verify per project: `grep main wrangler.*` +
@@ -25,7 +25,7 @@ the native capabilities that clear Apple's minimum-functionality bar.
 > | **Build a static client bundle** | Add a static SPA/client build the Worker doesn't currently produce | Real front-end work; then bundled+Capgo path opens up (offline + OTA). |
 > | **Pre-render/snapshot routes** | Snapshot rendered HTML to a static dir | Brittle for dynamic routes; partial. |
 >
-> Pick the mode WITH the user — it changes Phases C/F. For improvebayarea today,
+> Pick the mode WITH the user — it changes Phases C/F. For the example app today,
 > remote-URL + native features is the path of least resistance; bundled+Capgo requires
 > building a static client first.
 
@@ -33,11 +33,11 @@ the native capabilities that clear Apple's minimum-functionality bar.
    for bundled mode; for remote-URL mode you set `server.url` in `capacitor.config` instead:
    ```bash
    npm i @capacitor/core @capacitor/cli
-   npx cap init "Improve Bay Area" com.improvebayarea.app
+   npx cap init "Your App" com.example.app
    npm i @capacitor/ios && npx cap add ios
    ```
 2. **Set the content mode** chosen in Step 0:
-   - **Remote-URL:** `server: { url: "https://improvebayarea.com", cleartext: false }` in
+   - **Remote-URL:** `server: { url: "https://app.example.com", cleartext: false }` in
      `capacitor.config.ts`. Web updates = deploy the Worker (no Capgo bundle push). Pair
      with Phase B native features so it's not a bare wrapper (Apple 4.2).
    - **Bundled (only if a static client build exists):** point `webDir` at it; then Capgo
@@ -56,7 +56,7 @@ the native capabilities that clear Apple's minimum-functionality bar.
 ## Phase B — Native features (clears Apple 4.2)
 
 A wrapper with no native capability is rejected. Add the features that make it an app
-AND match improvebayarea's purpose (photo + GPS at the point of an issue report):
+AND match the example app's purpose (photo + GPS at the point of an issue report):
 
 | Feature | Plugin | Info.plist purpose string (required) |
 |---|---|---|

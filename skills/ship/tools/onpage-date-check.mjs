@@ -91,7 +91,7 @@ function walk(dir, acc = []) {
 
 /**
  * The phrases that constitute a freshness claim to the reader. "Effective"
- * alone counts — improvebayarea labels its terms date exactly that way, and
+ * alone counts — the second app labels its terms date exactly that way, and
  * requiring the full phrase "effective date" made this tool blind to a live
  * /terms page it was built to cover.
  */
@@ -344,7 +344,7 @@ for (const rel of files) {
     }
     // AMBIGUITY GUARD. Comparison is FILE-level, so a file that renders more
     // than one dated page cannot have a change attributed to the right one.
-    // improvebayarea's trust_pages.ts renders /about, /terms and /contact
+    // the second app's trust_pages.ts renders /about, /terms and /contact
     // together with two separate effective dates, each scoped by its own
     // comment to specific clauses. Reporting STALE there would have had me
     // editing a live legal effective date on evidence that could not support

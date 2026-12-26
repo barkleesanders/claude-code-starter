@@ -1,7 +1,7 @@
 #!/bin/bash
 # email-deliverability-check.sh — /ship Phase 4.07 gate.
 #
-# Catches the 2026-07-13 diy-fax class: email "works" (send() resolves) but the
+# Catches the 2026-07-13 apex-sender class: email "works" (send() resolves) but the
 # message lands in SPAM because the From domain is misaligned — e.g. an APEX
 # sender (sender@example.com) delivered into a Google-Workspace mailbox on that
 # same strictly-DMARC'd domain. Code review, tests, and even a resolved send()
@@ -9,7 +9,7 @@
 #
 # Usage:
 #   email-deliverability-check.sh <repo> [--domain <sender-domain>]
-#       [--accounts a@x.com,b@y.com] [--static-only]
+#       [--accounts a@example.com,b@example.org] [--static-only]
 #
 # STATIC checks (pre-deploy, always run):
 #   S1  Every From-address literal in src/ + wrangler config is examined.
@@ -53,8 +53,8 @@ echo "Email deliverability gate — $REPO"
 # ---- S1: apex-sender-into-hosted-mailbox detection --------------------------
 echo "1. Static: sender From-domains"
 # Test files and fixtures are excluded: a From literal in *.test.ts is a fixture,
-# not a production sender (2026-09-14 false BLOCK on reports@example.test in
-# improvecortland's src/report_email.test.ts). RFC 2606 reserved TLDs are also
+# not a production sender (2026-09-14 false BLOCK on reports@example.com in
+# one app's src/report_email.test.ts). RFC 2606 reserved TLDs are also
 # skipped — .test/.example/.invalid/.localhost can never be a live sender.
 FROMS=$(grep -rhoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
           --exclude='*.test.*' --exclude='*.spec.*' --exclude-dir='__fixtures__' --exclude-dir='__tests__' \
@@ -89,7 +89,7 @@ done
 # columns are wrangler-version-dependent (an older pinned wrangler in the repo
 # renders the zone id in the name column), which false-negatives a domain that
 # IS onboarded. The zone's own subdomains endpoint is the authority.
-# (2026-07-13: notifications.improvebayarea.com WARNed as "not onboarded" while
+# (2026-07-13: notifications.example.org WARNed as "not onboarded" while
 #  the API showed enabled=true, tag 0770c1cd — hence this rewrite.)
 echo "2. Static: Cloudflare Email Sending onboarding"
 CF_CRED="$HOME/.cloudflared/cf-global-api-key.json"

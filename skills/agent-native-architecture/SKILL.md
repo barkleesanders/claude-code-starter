@@ -343,7 +343,7 @@ prompt: "Rate importance 1-5 based on actionability, store feedback, notify if >
 
 **Context starvation** — Agent doesn't know what resources exist in the app.
 ```
-User: "Write something about Catherine the Great in my feed"
+User: "Write something about Peter the Great in my feed"
 Agent: "What feed? I don't understand what system you're referring to."
 ```
 Fix: Inject available resources, capabilities, and vocabulary into system prompt.

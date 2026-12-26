@@ -48,7 +48,7 @@ npx wrangler secret list
 
 Run this for Cloudflare Worker apps that use Clerk/Auth0/Supabase/Firebase or any auth provider with dev/prod instances.
 
-**AIVA override (current architecture, August 2026):** AIVA uses first-party Better Auth at `/api/auth/*`; Clerk is retired. Do not require a Clerk custom domain or `pk_live_*`. For AIVA, block on **any** Clerk host/key/SDK/JWKS fingerprint in source, dry-run, live HTML, or CSP, then require `GET /api/auth/ok` → 200 and a wrong-password `POST /api/auth/sign-in/email` → 401. If auth/session/passkey/TOTP/password/recovery/sign-out code changed, also run `~/.claude/skills/shared/account-security-lifecycle.md`.
+**the app override (current architecture, August 2026):** the app uses first-party Better Auth at `/api/auth/*`; Clerk is retired. Do not require a Clerk custom domain or `pk_live_*`. For the app, block on **any** Clerk host/key/SDK/JWKS fingerprint in source, dry-run, live HTML, or CSP, then require `GET /api/auth/ok` → 200 and a wrong-password `POST /api/auth/sign-in/email` → 401. If auth/session/passkey/TOTP/password/recovery/sign-out code changed, also run `~/.claude/skills/shared/account-security-lifecycle.md`.
 
 ```bash
 # Source/config scan for development auth fingerprints
@@ -79,29 +79,29 @@ curl -sI -m 8 "https://clerk.<root>/v1/environment" | head -1
 curl -s "https://${PROD_DOMAIN}/?ship_cb=$(date +%s)" | rg 'pk_live_|pk_test_|accounts\.dev'
 ```
 
-**1c. External Municipal Form Fallback Gate (BLOCKING when touched)**:
+**1c. External Form Fallback Gate (BLOCKING when touched)**:
 
-Trigger this when changes touch files containing `sf311`, `verint`, `seeclickfix`, `request_type_id`, `category`, `resubmit`, `rewrite-text`, `analyze`, or `submit`.
+Trigger this when changes touch files containing `vendorapi`, `formvendor`, `ticketvendor`, `request_type_id`, `category`, `resubmit`, `rewrite-text`, `analyze`, or `submit`.
 
 ```bash
 CHANGED=$(git diff --name-only HEAD 2>/dev/null || git diff --name-only)
-if echo "$CHANGED" | rg -i 'sf311|verint|seeclickfix|request_type_id|categor|resubmit|rewrite-text|analyze|submit'; then
-  echo "Municipal submit/category code changed: require targeted fallback regression"
-  rg -n 'sf311_category_fallback|category_fallback|request_type_id|Verint|SF311 save 500' src tests
+if echo "$CHANGED" | rg -i 'vendorapi|formvendor|ticketvendor|request_type_id|categor|resubmit|rewrite-text|analyze|submit'; then
+  echo "Vendor submit/category code changed: require targeted fallback regression"
+  rg -n 'vendor_category_fallback|category_fallback|request_type_id|FormVendor|vendor save 500' src tests
 fi
 ```
 
 Required verification:
-- A targeted test covers non-default city form/category returning 500.
+- A targeted test covers non-default vendor form/category returning 500.
 - The same test proves fallback to a known-good form/category succeeds.
 - The fallback preserves the user-selected category in description and/or telemetry.
-- Live/post-deploy verification checks the official city tracker when a live ticket is filed.
+- Live/post-deploy verification checks the vendor's official tracker when a live ticket is filed.
 
-If municipal submit/category code changed and no fallback regression exists: **BLOCK**.
+If vendor submit/category code changed and no fallback regression exists: **BLOCK**.
 
 **1c-bis. Third-Party Response Signal-Extraction Fixture Gate (BLOCKING when touched)**:
 
-Trigger when changes touch ANY parser that classifies a third-party HTTP response as success / failure / pending / partial — i.e., a function whose return type narrows on the response body. Common offenders: ASP.NET WebForms replays (DBI, SF Permit Center), Verint dform `/api/save` interpreters, OAuth-callback decoders, webhook verifiers, scraper detectors.
+Trigger when changes touch ANY parser that classifies a third-party HTTP response as success / failure / pending / partial — i.e., a function whose return type narrows on the response body. Common offenders: ASP.NET WebForms replays (agency forms, permit portals), vendor dform `/api/save` interpreters, OAuth-callback decoders, webhook verifiers, scraper detectors.
 
 ```bash
 CHANGED=$(git diff --name-only HEAD 2>/dev/null || git diff --name-only)
@@ -147,16 +147,16 @@ Required to clear this gate:
 - The test file `readFileSync`s the fixture or `import`s it — synthetic hand-written HTML alone is rejected.
 - The detector's distinguishing feature (anchored DOM id, JSON field, status code combination) is present in exactly one of the two fixtures, verified by `grep`.
 
-Reference incident (2026-05-27): every IBA-submitted SF DBI complaint was reported as `validation` error for ~10 days while the city actually recorded every one of them. `src/sfdbi.ts` `looksLikeEchoedForm = html.includes("Sub_Button0") && html.includes("CheckBox1")` matched the real success page too — DBI's "Thank you" response is the SAME `AddressData2.aspx` page with only `<span id="InfoReq1_lblError">` text changed. The pre-existing test used a 100-byte synthetic success fixture (`<html><body><h1>Thank you</h1>...`) that didn't contain `Sub_Button0`, so the bug never tripped in CI. See Pattern #23 (`error-handling-patterns.md`) and `~/.claude/skills/shared/third-party-signal-fixtures.md` for the generalized rule.
+Reference incident (2026-05-27): every app-submitted agency complaint was reported as `validation` error for ~10 days while the agency actually recorded every one of them. `src/agencyform.ts` `looksLikeEchoedForm = html.includes("Sub_Button0") && html.includes("CheckBox1")` matched the real success page too — the agency's "Thank you" response is the SAME `AddressData2.aspx` page with only `<span id="InfoReq1_lblError">` text changed. The pre-existing test used a 100-byte synthetic success fixture (`<html><body><h1>Thank you</h1>...`) that didn't contain `Sub_Button0`, so the bug never tripped in CI. See Pattern #23 (`error-handling-patterns.md`) and `~/.claude/skills/shared/third-party-signal-fixtures.md` for the generalized rule.
 
-**1c-ter. Experience Cloud / Aura 311 catalog + submit envelope (BLOCKING when touched) — Phase 1.45g:**
+**1c-ter. Experience Cloud / Aura catalog + submit envelope (BLOCKING when touched) — Phase 1.45g:**
 
-Trigger when the diff touches Salesforce/Aura 311 catalog JSON, `fetchCaseTypeDetails` parse, `submitCase` / `addressDetails` / `sObjCase`, `captureFailure`, or the KV catalog cache key (`la311:catalog:`). Full class: Pattern #36.
+Trigger when the diff touches Salesforce/Aura catalog JSON, `fetchCaseTypeDetails` parse, `submitCase` / `addressDetails` / `sObjCase`, `captureFailure`, or the KV catalog cache key (`vendor:catalog:`). Full class: Pattern #36.
 
 ```bash
 CHANGED=$(git diff --name-only HEAD 2>/dev/null || git diff --name-only)
-if echo "$CHANGED" | rg -i 'myla311|auraGuest|fetchCaseTypeDetails|submitCase|addressDetails|sObjCase|captureFailure|la311:catalog|classifyCaseType|submitGate'; then
-  echo "Aura 311 catalog/envelope changed: require Pattern 36 structural tests"
+if echo "$CHANGED" | rg -i 'auraGuest|fetchCaseTypeDetails|submitCase|addressDetails|sObjCase|captureFailure|vendor:catalog|classifyCaseType|submitGate'; then
+  echo "Aura catalog/envelope changed: require Pattern 36 structural tests"
   rg -n 'toastPayload|objCaseConfigWrapper|captureFailure|caseConfigId|Permit_Number__c|unwrapLocator' src tests
 fi
 ```
@@ -295,7 +295,7 @@ is green. When the diff touches the handler: every early `return` routes through
 the hold funnel (adjacent, `role=alert`, focused, `data-*-hold` on the control) or
 files; no fallback reads the previous placement's accuracy/state; a reset clears
 the notice and aborts any open in-page question. Reference incident 2026-09-18
-(improvebayarea, Worker `024db873`).
+(the second app).
 
 **8. Admin Route Error Code Check**:
 ```bash
@@ -451,7 +451,7 @@ grep -B15 "AuditActions" --include="*.ts" -r src/worker/ | \
 
 **Fires when the changeset touches:** any HTTP route handler, a `scheduled()` / cron body, a cache read (`KV.get`, `caches.match`, `readCached*`), a cache write/warm (`KV.put`, `caches.put`, `prewarm*`, `writeCached*`), or any SQL/D1 query. Skip only if the change is purely internal CLI / docs / tests with no route/cron/cache/query in the diff.
 
-**Why this gate exists (2026-05-12 incident):** `improvebayarea.com/dashboard/<city>` ran `coverageForCity()` — `SELECT MIN,MAX,COUNT(*),SUM(...) FROM reports WHERE city_id=?` — UNCONDITIONALLY before every render, just for a footer line + a path-decision gate. For San Francisco that `WHERE` matched **8,603,743 rows**; measured live: **7,970 ms / 8.6M rows_read per request**. Separately, the hourly "transparency cache" cron warmed `refreshCityReports`'s raw-rows KV keys — but the route reads `agg:<city>:<window>` first, which nothing warmed → every request paid a live ~8-statement D1 batch. Two distinct design bugs, both invisible to tsc/biome/tests. The fix took three round trips that this gate would have collapsed to zero.
+**Why this gate exists (2026-05-12 incident):** `example.org/dashboard/<slug>` ran `coverageForCity()` — `SELECT MIN,MAX,COUNT(*),SUM(...) FROM reports WHERE city_id=?` — UNCONDITIONALLY before every render, just for a footer line + a path-decision gate. For the largest tenant that `WHERE` matched **8,603,743 rows**; measured live: **7,970 ms / 8.6M rows_read per request**. Separately, the hourly "transparency cache" cron warmed `refreshTenantReports`'s raw-rows KV keys — but the route reads `agg:<tenant>:<window>` first, which nothing warmed → every request paid a live ~8-statement D1 batch. Two distinct design bugs, both invisible to tsc/biome/tests. The fix took three round trips that this gate would have collapsed to zero.
 
 ### Check A — Unbounded per-request work
 For every query/`fetch` that runs **before the response is sent** on a changed (or changed-cache-feeding) route:
@@ -466,12 +466,12 @@ For every query/`fetch` that runs **before the response is sent** on a changed (
 
 ### Check B — Cache topology (reader ↔ writer must match)
 1. For every `readCached*` / `KV.get(key)` / `caches.match(url)` introduced or in the changed route — `grep` the codebase for who **writes** that exact key/URL. If nothing writes it (or only an out-of-band manual script does, with no cron), it's a permanent cache MISS in production → the route always pays the cold path. **BLOCK.**
-2. For every `prewarm*` / cache-warming cron step — `grep` for who **reads** the keys it writes. A warmer that warms keys nothing reads (or warms a *different* key shape than the route reads — `oak311:open_data:...` vs `agg:...`) is dead work and a latent perf bug. **BLOCK.**
+2. For every `prewarm*` / cache-warming cron step — `grep` for who **reads** the keys it writes. A warmer that warms keys nothing reads (or warms a *different* key shape than the route reads — `tenant1:open_data:...` vs `agg:...`) is dead work and a latent perf bug. **BLOCK.**
 3. Cache-warmer must run **after** the data it depends on lands (e.g. `prewarmAggregates` after `fetchDelta`, not before/in-parallel).
 4. Cron-written cache keys get a TTL (self-heals a broken cron); manually-seeded keys that the cron must not clobber stay TTL-less and on a disjoint key space.
 
 ### Check C — Lagged-source trailing windows
-If a changed query filters `WHERE ts >= now() - <interval>` against a source that publishes with a lag (DataSF/Socrata, batch ETL, anything not real-time), the trailing-N window can be **empty by construction**. Anchor on `MAX(ts)` instead (`WHERE ts >= (SELECT MAX(ts) ... ) - <interval>`) and label it honestly ("latest N of *published* data"). Verify against the live source's `MAX(ts)`.
+If a changed query filters `WHERE ts >= now() - <interval>` against a source that publishes with a lag (an open-data portal, batch ETL, anything not real-time), the trailing-N window can be **empty by construction**. Anchor on `MAX(ts)` instead (`WHERE ts >= (SELECT MAX(ts) ... ) - <interval>`) and label it honestly ("latest N of *published* data"). Verify against the live source's `MAX(ts)`.
 
 ### Check D — TEXT timestamp index sanity
 If a query does a range scan on a TEXT `created_at`/`ts` column, confirm the stored format and the comparison literal sort lexically the same (e.g. both ISO-with-`Z`, or both floating-no-`Z`). A mismatch (`'2026-05-04T12:00:00.000'` stored vs `'2026-05-04T12:00:00.123Z'` queried) either returns wrong rows or defeats the index. `EXPLAIN QUERY PLAN` should show `USING INDEX`, not `SCAN`.
@@ -484,7 +484,7 @@ If a query does a range scan on a TEXT `created_at`/`ts` column, confirm the sto
 
 **Fires when** the diff touches any D1 `INSERT INTO`/`UPDATE … SET`/`SELECT` column set, adds/edits a `migrations/*.sql` file, or references a new column/table. Skip only for diffs with no D1 write or migration change.
 
-**Why (2026-07-05 reference incident):** AIVA `POST /api/intake` 500'd for *every* user. The worker code + Zod schema referenced `mos`, `migrations/25_add_mos_to_intake.sql` existed in the repo, but the column was **never applied to the remote D1** (the team applied later migrations ad-hoc via direct `execute`; the `d1_migrations` tracker only recorded 1–9). The write threw `D1_ERROR: no such column: mos`, surfaced only as Hono's generic "Internal Server Error" with no server log. **A migration FILE existing — and the LOCAL D1 having the column — are NOT proof the column is in prod. Only the remote `PRAGMA table_info` is.**
+**Why (2026-07-05 reference incident):** the app `POST /api/intake` 500'd for *every* user. The worker code + Zod schema referenced `mos`, `migrations/25_add_mos_to_intake.sql` existed in the repo, but the column was **never applied to the remote D1** (the team applied later migrations ad-hoc via direct `execute`; the `d1_migrations` tracker only recorded 1–9). The write threw `D1_ERROR: no such column: mos`, surfaced only as Hono's generic "Internal Server Error" with no server log. **A migration FILE existing — and the LOCAL D1 having the column — are NOT proof the column is in prod. Only the remote `PRAGMA table_info` is.**
 
 **Run the automated gate (it does both checks):**
 ```bash
@@ -498,7 +498,7 @@ If a query does a range scan on a TEXT `created_at`/`ts` column, confirm the sto
 **BLOCK and fix BEFORE the code deploys:**
 1. Apply ONLY the genuinely-missing DDL to remote, additively: `ALTER TABLE t ADD COLUMN c …` / `CREATE TABLE IF NOT EXISTS …`. Confirm with `PRAGMA table_info(t)` on `--remote`.
 2. Reconcile the tracker so a future `apply` skips it: `INSERT OR IGNORE INTO d1_migrations (name) VALUES ('<file>.sql');`.
-3. **NEVER run `wrangler d1 migrations apply` to catch up a drifted DB.** Migrations authored as non-idempotent data transforms corrupt data on re-run (AIVA `16_add_records_request_step.sql` does `UPDATE steps SET order_index = order_index + 1 WHERE order_index >= 3` — a double-run double-shifts every user's step order); bare `CREATE`/`ALTER` (no `IF NOT EXISTS`) error on existing objects. Diff object-by-object vs remote and apply only what's missing.
+3. **NEVER run `wrangler d1 migrations apply` to catch up a drifted DB.** Migrations authored as non-idempotent data transforms corrupt data on re-run (the app `16_add_workflow_step.sql` does `UPDATE steps SET order_index = order_index + 1 WHERE order_index >= 3` — a double-run double-shifts every user's step order); bare `CREATE`/`ALTER` (no `IF NOT EXISTS`) error on existing objects. Diff object-by-object vs remote and apply only what's missing.
 4. Confirm the changed write handler wraps its `.run()` in try/catch that logs `sanitizeError(err)` and returns clean JSON (ties to Phase 1.57) — so the next drift is diagnosable, not a silent generic 500.
 
 Full pattern (detect + fix + instrument): `~/.claude/skills/shared/d1-schema-drift.md`.

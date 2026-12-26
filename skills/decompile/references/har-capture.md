@@ -1,20 +1,20 @@
-# Session capture → typed client + MCP server (`fhar`)
+# Session capture → typed client + MCP server (`<har-recorder>`)
 
 Turn a website you're **already logged into** into a typed API client and MCP server,
 by recording what its own frontend actually sends. The web analog of the `mimic`
-mobile flow. Tool: `~/tools/fcdp-har/fhar` (built on `fcdp`, drives your REAL Chrome).
+mobile flow. Tool: `<har-recorder>` (built on `<browser-cli>`, drives your REAL Chrome).
 
-Verified working 2026-08-03 on this machine (laptop, Chrome via the fcdp bridge).
+Verified working 2026-08-03 on this machine (laptop, Chrome via the browser-CLI bridge).
 
 ---
 
 ## The protocol
 
 ```bash
-FHAR=~/tools/fcdp-har/fhar
-~/tools/fcdp/fcdp open "https://app.example.com"
+HAR_REC=<har-recorder>
+<browser-cli> open "https://app.example.com"
 
-$FHAR rec --secs 300 --out ~/re/example.har
+$HAR_REC rec --secs 300 --out ~/re/example.har
 ```
 
 Then, **by hand in Chrome**, while it records:
@@ -30,8 +30,8 @@ Then, **by hand in Chrome**, while it records:
 4. `Ctrl-C` when done (or let `--secs` expire).
 
 ```bash
-$FHAR distill ~/re/example.har --md     # -> example.api.md  (read THIS)
-$FHAR gen     ~/re/example.har          # -> ~/re/example-api/ scaffold + PROMPT.md
+$HAR_REC distill ~/re/example.har --md     # -> example.api.md  (read THIS)
+$HAR_REC gen     ~/re/example.har          # -> ~/re/example-api/ scaffold + PROMPT.md
 ```
 
 Then point Claude at the scaffold's `PROMPT.md`.
@@ -55,7 +55,7 @@ cookies**. Treat it like a credential file.
 |---|---|
 | `.har` files | `chmod 600` on write; hold full unredacted values (that's the point — it's ground truth) |
 | `api-digest.{json,md}` | secret **values** redacted, **field names kept** (so you still know an `Authorization` header is required) |
-| `fhar gen` scaffold | ships a `.gitignore` excluding `*.har` and both digests |
+| `<har-recorder> gen` scaffold | ships a `.gitignore` excluding `*.har` and both digests |
 | `--keep-secrets` | local debugging only. Never share a file produced with it. |
 
 Redaction covers: `authorization`, `cookie`/`set-cookie`, anything containing `token`,
@@ -69,20 +69,20 @@ Never paste a raw HAR into chat, commit it, or upload it to a HAR-analyzer websi
 
 ## Gotchas (each of these has bitten)
 
-**`fcdp intercept` cannot substitute for `fhar rec`.** It records `{method, url}` only
+**`<browser-cli> intercept` cannot substitute for `<har-recorder> rec`.** It records `{method, url}` only
 — no headers, no bodies, no status. It answers "does an endpoint exist"; it can never
 answer "how do I call it". Don't try to write a client from its output.
 
-**`--secs N` is mandatory on `fcdp intercept`/`console`/`network`.** A bare positional
-number parses as a **tabId**, so `fcdp intercept 8` silently watches nonexistent tab 8
-and reports nothing. (`fhar rec` takes `--secs` too; `fhar rec <tabId> <secs>` also works.)
+**`--secs N` is mandatory on `<browser-cli> intercept`/`console`/`network`.** A bare positional
+number parses as a **tabId**, so `<browser-cli> intercept 8` silently watches nonexistent tab 8
+and reports nothing. (`<har-recorder> rec` takes `--secs` too; `<har-recorder> rec <tabId> <secs>` also works.)
 
-**One debugger per tab.** `fcdp`, `fhar`, and `ccb` all use `chrome.debugger`; only one
-can attach to a given tab. If attach fails, `~/tools/fcdp/fcdp detach <tab>` first, or
+**One debugger per tab.** `<browser-cli>`, `<har-recorder>`, and similar extensions all use `chrome.debugger`; only one
+can attach to a given tab. If attach fails, `<browser-cli> detach <tab>` first, or
 record in a tab of its own. Chrome will show a "being debugged" infobar — that's normal.
 
 **Response bodies can be evicted.** Chrome drops bodies from the inspector cache under
-memory pressure. `fhar` sets a 512 MB total / 64 MB per-resource buffer and fetches each
+memory pressure. `<har-recorder>` sets a 512 MB total / 64 MB per-resource buffer and fetches each
 body the moment `loadingFinished` fires, which makes this rare — but if the digest shows
 an endpoint with no response schema, re-record just that page in a short session.
 
@@ -92,7 +92,7 @@ missing, hard-reload with the SW bypassed (DevTools ▸ Application ▸ Service 
 Bypass for network) and re-record.
 
 **GraphQL.** Every operation POSTs to one path, so naive grouping would collapse the
-whole API into a single entry. `fhar` splits on `operationName` (falling back to the
+whole API into a single entry. `<har-recorder>` splits on `operationName` (falling back to the
 `query … {` / `mutation … {` name in the document), so you get
 `POST /graphql#GetCart`, `POST /graphql#AddItem`, … each with its document verbatim
 and its `variables` schema. Batched arrays are keyed off the first operation.
@@ -163,25 +163,25 @@ Someone who did the DevTools steps by hand (Network ▸ **Preserve log** ▸ log
 visit pages ▸ right-click ▸ **Copy all as HAR**) has the same artifact. Skip `rec`:
 
 ```bash
-~/tools/fcdp-har/fhar distill /path/to/theirs.har --md
-~/tools/fcdp-har/fhar gen     /path/to/theirs.har
+<har-recorder> distill /path/to/theirs.har --md
+<har-recorder> gen     /path/to/theirs.har
 ```
 
 `distill` reads any HAR 1.2 file, whatever produced it (Chrome, Firefox, Charles,
 mitmproxy's `har_dump`). Note their export may lack response bodies — Chrome's "Copy
 all as HAR" omits them unless "Allow generating HAR with sensitive data" is enabled;
-`fhar rec` always captures them.
+`<har-recorder> rec` always captures them.
 
 ---
 
 ## Command reference
 
 ```
-fhar rec [tab] [--secs N] [--out f.har]    record (default 300s; Ctrl-C to stop early)
-fhar distill <f.har> [--md] [--out d.json] [--keep-secrets]
-fhar gen <f.har> [--out DIR]               scaffold Bun/TS project + PROMPT.md
-fhar ls                                    list recorded sessions (~/.fcdp-har)
+<har-recorder> rec [tab] [--secs N] [--out f.har]    record (default 300s; Ctrl-C to stop early)
+<har-recorder> distill <f.har> [--md] [--out d.json] [--keep-secrets]
+<har-recorder> gen <f.har> [--out DIR]               scaffold Bun/TS project + PROMPT.md
+<har-recorder> ls                                    list recorded sessions (~/.har-recorder)
 ```
 
-Scope: `fhar` drives **your own** logged-in session against services you already hold an
+Scope: `<har-recorder>` drives **your own** logged-in session against services you already hold an
 account on, for interoperability. It is not a tool for probing sites you don't control.

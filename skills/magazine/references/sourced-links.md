@@ -2,7 +2,7 @@
 
 When a magazine cites real-world sources (news articles, court filings, government PDFs, agency pages), the user almost always also wants those sources archived locally + linked from the magazine. Treat this as a first-class output, not an afterthought.
 
-This playbook captures the patterns learned the hard way on `doge-phantom-winery` (April 2026). Read it before you generate any magazine that has source-citation footers, or before you do any "fix the archive links" task.
+This playbook captures the patterns learned the hard way on a source-heavy magazine project (April 2026). Read it before you generate any magazine that has source-citation footers, or before you do any "fix the archive links" task.
 
 ## The MANIFEST.json → INDEX.md → magazine.html pipeline
 
@@ -131,4 +131,4 @@ Symptoms: 📁 icons return 404, or INDEX.md links don't open the archived files
 5. Run the manifest classifier — anything not `✅` should have a non-✅ status.
 6. Regenerate INDEX.md and commit.
 
-Reference fix: doge-phantom-winery commits `cd9af26` (magazine paths), `14d78f0` (INDEX.md paths + status column), `23c5bda` (Wayback timestamps).
+Reference fix: separate commits for magazine paths, INDEX.md paths + status column, and Wayback timestamps.

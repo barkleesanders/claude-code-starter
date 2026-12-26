@@ -70,7 +70,7 @@ a UI action without re-observing.
 | `cua combo` | `cua combo <mods> <key>` / `cua combo <mods> <text> --text` | Hold mods then key/text. E.g. `cua combo cmd,shift g` (Go-to-Folder), `cua combo cmd a`. |
 | `cua clickel` | `cua clickel <text>` | `find` an element by text, then real-click its center. |
 | `cua windows` | `cua windows [--all]` | Every window: `window_id`, owner pid/app, title, bounds (points), `is_on_screen`, `z_index`; `--all` includes off-screen. (read-only) |
-| `cua apps` | `cua apps [--installed]` | Running regular apps: bundle id, name, pid, frontmost, hidden. **10–20 ms laptop / 30–40 ms mini** (NSWorkspace via cgo); `--installed` 50–70 ms. Measured 2026-09-19 vs cua-driver `list_apps` 700–730 ms on the same mini. (read-only) |
+| `cua apps` | `cua apps [--installed]` | Running regular apps: bundle id, name, pid, frontmost, hidden. **10–20 ms laptop / 30–40 ms desktop** (NSWorkspace via cgo); `--installed` 50–70 ms. Measured 2026-09-19 vs cua-driver `list_apps` 700–730 ms on the same desktop. (read-only) |
 | `cua screen` | `cua screen` | Main display points + pixels + `scale_factor` (same data as `displays`). (read-only) |
 | `cua cursor` | `cua cursor` | Pointer position in points. (read-only) |
 | `cua tree` | `cua tree <pid\|app> [--window ID] [--query Q] [--max-elements N] [--max-depth N] [--skeleton [--budget BYTES]] [--out file]` | AX-tree snapshot via ApplicationServices (cgo): `elements[]` with `element_index/role/label/value/actions/frame/parent_index/depth` + `snapshot_id`. Caps 2000/25. 300 elements ≈ 80-100 ms. (read-only) |
@@ -92,7 +92,7 @@ a UI action without re-observing.
 | `cua wait` | `cua wait <pid\|app> [--window ID] [--timeout MS] [--interval MS] <pred>...` | Poll the AX tree until every `verify` predicate holds — no screenshots. Exit 1 on timeout with the last evaluation. |
 | `cua ocr` | `cua ocr [image.png] [--region x,y,w,h] [--fast]` | Apple Vision on-device text recognition (`~/tools/vision-ocr`); no image = screenshot now. `--region` is **comma-separated**. Exit 4 if vision-ocr is missing. |
 | `cua window` | `cua window minimize\|restore\|close\|raise <pid\|app> --window ID [--wait MS]` | Per-window AX op + CGWindowList readback (`verified`); exit 1 with the partial JSON when the readback fails (e.g. `close` blocked by an unsaved-changes sheet). |
-| `cua browser` | `cua browser <tabs\|open\|nav\|close\|read\|text\|find\|shot\|click\|type\|fill\|key\|scroll\|js\|wait\|pdf> [args] [--tab ID]` | Your REAL Chrome profile via `fcdp` (`/chrome`). Exit 4 when fcdp or its bridge is missing; `CUA_FCDP=/path` overrides (validated — a bad path is exit 4, not a silent fallback). |
+| `cua browser` | `cua browser <tabs\|open\|nav\|close\|read\|text\|find\|shot\|click\|type\|fill\|key\|scroll\|js\|wait\|pdf> [args] [--tab ID]` | Your REAL Chrome profile via `<browser-cli>` (`/chrome`). Exit 4 when your browser-automation CLI or its bridge is missing; `CUA_BROWSER_CLI=/path` overrides (validated — a bad path is exit 4, not a silent fallback). |
 | `cua history list` | `cua history list [--limit N]` | Recent recorded actions (default 50, capped at 200). (read-only) |
 | `cua history status` | `cua history status` | Enabled? path, event count, size, oldest/newest. (read-only) |
 | `cua history clear` | `cua history clear` | Delete all recorded history events (no confirmation). |
@@ -153,11 +153,11 @@ measured win, on the same machine, same competitor build (cua-driver 0.28.2):
 |---|---|---|
 | `cua apps` latency | 1.5–2.1 s (osascript) vs cua-driver 0.73–0.84 s | **10–20 ms** (NSWorkspace, cgo); `--installed` 50–70 ms |
 | Focus-without-raise | declined (private SkyLight) | `cua focus` — see above |
-| TCC identity | ad-hoc build, grant orphaned every rebuild | `make sign` → `com.barklee.cua` + Team `2KJ8W6N44B`, `bin/CUA.app`; `make sign-check` proves the requirement is identical across rebuild+resign; `cua doctor` reports `identity.stable_tcc_identity` |
+| TCC identity | ad-hoc build, grant orphaned every rebuild | `make sign` → `com.example.cua` + Team `<TEAMID>`, `bin/CUA.app`; `make sign-check` proves the requirement is identical across rebuild+resign; `cua doctor` reports `identity.stable_tcc_identity` |
 | Recording / replay | none | `cua record start <dir> [--shots]` / `stop` / `status`; `cua replay <dir>` (exit 1 if any turn's exit code diverges). Plaintext by design — pick the dir |
 | Skeleton snapshot | none | `cua tree <pid> --skeleton [--budget BYTES]`: interactive+landmark+focused only, refs `e<index>` valid for `setvalue`/`press`; 3.9× (TextEdit) to 30× (Finder) smaller than the full tree |
 | MCP tool count | 33 vs 56 | **66** (`tools/list`), every one a distinct capability |
-| Also new | — | `cua activate`, `cua kill [--polite]`, `cua permissions status\|grant`, `cua wait <pid> <pred>…` (poll the AX tree, no screenshots), `cua ocr [--region x,y,w,h]` (Apple Vision, on-device), `cua window minimize\|restore\|close\|raise`, `cua browser <fcdp-subcommand>` (your real Chrome, exit 4 without fcdp) |
+| Also new | — | `cua activate`, `cua kill [--polite]`, `cua permissions status\|grant`, `cua wait <pid> <pred>…` (poll the AX tree, no screenshots), `cua ocr [--region x,y,w,h]` (Apple Vision, on-device), `cua window minimize\|restore\|close\|raise`, `cua browser <browser-cli-subcommand>` (your real Chrome, exit 4 without your browser-automation CLI) |
 
 Two real-window bugs the skeleton work surfaced: Finder reports **707 cells as
 `AXFocused`** (focus propagates from the outline) — only the first focused element in DFS
@@ -280,7 +280,7 @@ TCC.db is SIP-protected, so even `sudo` can't script it — verified the read ha
    grant the SSH *session* FDA — proven: two grants, still DENIED, 2026-07-09). The real
    switch is **System Settings → General → Sharing → Remote Login ⓘ → "Allow full disk
    access for remote users" → ON**. That writes the TCC entry for the SSH service itself.
-   Verify: `ssh host 'ls /Volumes/Share'` returns without EPERM.
+   Verify: `ssh host 'ls /Volumes/<external-drive>'` returns without EPERM.
 2. **Run in the granted GUI terminal** — paste the command into the Ghostty/Terminal
    window on that Mac (it already has FDA as a GUI app). One shot, no daemon change.
    `safe-copy-verify.sh`'s preflight refuses cleanly if the terminal lacks FDA, so it's safe to try.
@@ -289,13 +289,13 @@ Which app actually has FDA is unknowable over SSH (can't read TCC.db). The Remot
 toggle (#1) is the deterministic fix — it targets the SSH service by identity, so it does
 not matter which terminal app the human happened to add to the FDA list.
 
-## Over SSH (headless / Mac mini) — run `cua doctor` first
+## Over SSH (headless Mac) — run `cua doctor` first
 
 On a plain SSH shell only a subset works (hard macOS TCC boundary, verified on macOS 26):
 `cua front` ✅, `cua displays` ✅, `cua doctor` ✅; but `cua find`/`clickel` fail with
 assistive-access `-1719`, and `cua click/scroll/type/drag/key` and `cua shot/region` fail
 with **exit 6** (Accessibility / Screen-Recording denied — `launchctl asuser` does *not*
-help, and TCC can't be granted over SSH). On the mini the SSH service holds Accessibility, so
+help, and TCC can't be granted over SSH). On the headless Mac the SSH service holds Accessibility, so
 `cua tree/verify/setvalue/menu/window-frame/launch/hotkey/clipboard` all work there (measured
 2026-09-18); `cua zoom`/`shot` still exit 6 without Screen Recording. For full control on a remote Mac, run `cua`
 **inside the GUI login session** (a LaunchAgent bootstrapped into `gui/<uid>` whose binary
@@ -303,7 +303,7 @@ was granted Accessibility + Screen Recording once at that Mac's screen), trigger
 `cua doctor --json` reports `accessibility_ok` / `screen_recording_ok` / `over_ssh` so you
 know before acting.
 
-**From a TCC-less launchd job (Muse's `muse-cmd-bridge` on the mini, any ad-hoc gui agent):
+**From a TCC-less launchd job (an agent's command bridge, any ad-hoc gui agent):
 use `cua-gui`, not `cua`.** Measured 2026-09-18: from a launchd agent with the bridge's PATH
 (`/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin`), `cua tree` is exit 6 and every
 osascript-backed verb (`front`/`doctor`/`find`/`clickel`/`apps`) HANGS on an unanswerable
@@ -311,8 +311,7 @@ consent prompt (stuck child = `osascript … System Events`). `~/.local/bin/cua-
 (`~/tools/cua/scripts/cua-gui`) runs the identical `cua` over `ssh -o BatchMode=yes localhost`
 and inherits the SSH service's Accessibility grant — verified doctor/apps/tree/launch/verify
 (+rc0/−rc1) from that context. Still no Screen Recording on that path (`shot`/`zoom` fail;
-use `peekaboo see --mode screen`). Muse-facing reference: `~/.local/share/muse-serve/pub/cua-mini.md`
-(pullable at `authshim.example.com/pull/pub/cua-mini.md`).
+use `peekaboo see --mode screen`).
 
 ## 🛑 "Accessibility is ON in System Settings but `accessibility_ok:false`" — STALE GRANT (2026-08-24)
 
@@ -411,7 +410,7 @@ fresh screenshot; a pixel click on a *backgrounded* window is silently dropped, 
 - `screencapture` + `osascript` — built into macOS.
 - **Accessibility + Screen-Recording** permission granted to the controlling process
   (the terminal / Claude Code host). Missing → exit `6`, not a silent no-op. **Run `cua doctor`.**
-- **Stable TCC identity (laptop):** `make sign` codesigns `bin/cua` + `bin/cua-mcp` (Apple Development cert, `--identifier com.barklee.cua`, Team `2KJ8W6N44B`) and builds `bin/CUA.app`; `make sign-check` proves the designated requirement is byte-identical across rebuild+resign, so an Accessibility grant survives rebuilds (an ad-hoc build is cdhash-keyed and orphans its grant every build — `cua doctor` reports `identity.adhoc`). The mini stays unsigned on purpose: its grant is on the SSH service, and the cert isn't in its keychain.
+- **Stable TCC identity (laptop):** `make sign` codesigns `bin/cua` + `bin/cua-mcp` (Apple Development cert, `--identifier com.example.cua`, Team `<TEAMID>`) and builds `bin/CUA.app`; `make sign-check` proves the designated requirement is byte-identical across rebuild+resign, so an Accessibility grant survives rebuilds (an ad-hoc build is cdhash-keyed and orphans its grant every build — `cua doctor` reports `identity.adhoc`). The headless Mac stays unsigned on purpose: its grant is on the SSH service, and the cert isn't in its keychain.
 - Go ≥ 1.26 **and a C toolchain** only if rebuilding (`cua scroll`/`cua displays` use a small
   cgo CoreGraphics call; `CGO_ENABLED=1`, default on macOS).
 
@@ -428,31 +427,31 @@ fresh screenshot; a pixel click on a *backgrounded* window is silently dropped, 
 - Skeleton/tree JSON "Invalid control character" when piped through zsh → `echo "$var"` expanded the JSON's `\n` escapes; use `printf '%s' "$var"` or write to a file.
 - `cua press` / `cua window close` can't find a **sheet** (Save dialog) by its CG window id → sheets are `AXSheet` children, not top-level AX windows; address the parent **document** window (`cua press TextEdit --window <doc-id> --find Delete`).
 - Finder `cua tree` shows hundreds of `focused:true` cells → AXFocused propagates from the outline; only the first focused element in DFS order is real (skeleton already applies this).
-- `cua browser`/`cua ocr` exit 4 with `CUA_FCDP`/`CUA_VISION_OCR` set → the override path isn't executable; the env var is validated, never silently ignored.
+- `cua browser`/`cua ocr` exit 4 with `CUA_BROWSER_CLI`/`CUA_VISION_OCR` set → the override path isn't executable; the env var is validated, never silently ignored.
 - `tmux send-keys` produced no output file → zsh autocorrect is blocking on `[nyae]?`; send a script file starting with `unsetopt correct correct_all`.
 - Wrong click coordinates on Retina/multi-monitor → you didn't convert pixels→points; run `cua displays` and use `point = pixel/scale + origin`.
 
 ## Two tools, one workflow: homegrown `cua` (hands) + trycua `cua-driver` (AX eyes) — 2026-09-18
 
-**Both are installed on the laptop and the Mac mini.** They are complementary, not rivals —
-audited against the live tool surfaces on 2026-09-18 (goal HOME-h3ne3):
+**Both are installed on the laptop and the headless Mac.** They are complementary, not rivals —
+audited against the live tool surfaces on 2026-09-18:
 
 | Need | Use | Why |
 |---|---|---|
 | Real HID click/type on a control that ignores synthetic events (file pickers, `chrome://extensions` toggles, "Load unpacked") | **`cua click/type`** (this skill) | cliclick CGEvents; cua-driver's `click` is AX/pid-addressed |
-| Read the **structure** of a window — every field, its label, current value, checked state — without a screenshot | **`cua tree` / `cua tree --skeleton`** (ours; 1.7–2× faster than `get_window_state` on the mini) or `cua-driver call get_window_state` | both return `elements[]` + snapshot tokens; `--skeleton` is 4–30× smaller |
+| Read the **structure** of a window — every field, its label, current value, checked state — without a screenshot | **`cua tree` / `cua tree --skeleton`** (ours; 1.7–2× faster than `get_window_state` on a desktop) or `cua-driver call get_window_state` | both return `elements[]` + snapshot tokens; `--skeleton` is 4–30× smaller |
 | Set a text field's value directly (no caret, no focus steal) | **`cua setvalue`** (ours, since 2026-09-18) or `cua-driver call set_value` | both verified; ours reads back the value |
 | Menu bar item by path, window geometry, `verify_state` predicates | **`cua menu` / `cua window-frame` / `cua verify` / `cua wait`** (ours, 2026-09-18/19) | at parity; cua-driver remains a second opinion |
-| Drive a logged-in Chrome tab by DOM ref (click/type/navigate/downloads) | `cua-driver browser_*` **or** `/chrome` (fcdp) | fcdp stays primary for our real profile; cua-driver needs `--grant existing-profile` |
-| List running / installed apps | **`cua apps`** (10–20 ms laptop, 30–40 ms mini) | cua-driver `list_apps` is 700–730 ms on the same mini (measured 2026-09-19, ~20×) |
+| Drive a logged-in Chrome tab by DOM ref (click/type/navigate/downloads) | `cua-driver browser_*` **or** `/chrome` | your browser-automation CLI stays primary for our real profile; cua-driver needs `--grant existing-profile` |
+| List running / installed apps | **`cua apps`** (10–20 ms laptop, 30–40 ms desktop) | cua-driver `list_apps` is 700–730 ms on the same desktop (measured 2026-09-19, ~20×) |
 | Make a background window key without raising it | **`cua focus`** (ours, 2026-09-19) or cua-driver `focus_window` | same SkyLight recipe; ours reads back `raised:false` + AXFocusedWindow |
 | Screenshot, then a pixel click | either — `cua shot` + `cua click`, or `cua-driver get_desktop_state`/`zoom` | same CGWindow/SCK backends |
-| Headless over SSH on the mini | **both work** — mini granted the SSH service; cua-driver runs as the `com.trycua.driver` daemon (LaunchAgent `com.trycua.driver.serve`) | laptop needs the GUI session |
+| Headless over SSH | **both work** — the headless Mac granted the SSH service; cua-driver runs as the `com.trycua.driver` daemon (LaunchAgent `com.trycua.driver.serve`) | laptop needs the GUI session |
 
 **Identity & permissions differ, and that matters.** `cua-driver` is a **notarized
 Developer-ID app** (`/Applications/CuaDriver.app`, `com.trycua.driver`, Team `YCK386LBJ7`) so
 its Accessibility/Screen-Recording grant is keyed to a stable bundle identity — an update
-(`cua-driver update --apply`) **keeps the grant** (verified on the mini 0.23.2→0.28.2: `permissions
+(`cua-driver update --apply`) **keeps the grant** (verified on the headless Mac 0.23.2→0.28.2: `permissions
 status` stayed `accessibility:true screen_recording:true`). Our Go `cua` inherits the
 *terminal's* grant, which is why it suffers the STALE-GRANT trap above. **Grant once, at the
 screen:** `cua-driver permissions grant` (launches the app so the dialog attributes to it);
@@ -471,8 +470,8 @@ cua-driver telemetry status            # disabled on both machines 2026-09-18
 Source at `~/tools/cua-upstream/libs/cua-s1` (both machines, `uv run` env), converted weights at
 `~/.cache/cua-s1/cua-s1-forms/{model.safetensors,config.json}`. Measured 2026-09-18: 706k params,
 97.75% top-1 on 5,056 held-out *synthetic* decisions, 365 decisions/s on CPU, and a real
-`run_form` dry-run against a live cua-driver window on the mini in 0.23 s. But on 7 hand-written
-VA-form-style decisions it got **4/7 with ≥0.92 confidence on the misses** ("Phone number" → skip,
+`run_form` dry-run against a live cua-driver window on the headless Mac in 0.23 s. But on 7 hand-written
+form-filling decisions it got **4/7 with ≥0.92 confidence on the misses** ("Phone number" → skip,
 already-filled email → fill again). It only maps `Label: value` pairs to fields — the part Claude
 already does correctly — so it adds risk, not capability, for our forms. Traps: the HF `.pt` is
 **rejected** by the repo loader (safetensors-only); convert with `torch.load(weights_only=True)` +

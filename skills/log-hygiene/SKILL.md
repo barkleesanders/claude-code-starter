@@ -30,9 +30,9 @@ Turns a window of real logs into concrete code improvements: ambiguous errors �
 
 ## Examples
 
-- `/log-hygiene improvebayarea --hours 24` — assess the last day of a Worker's logs.
+- `/log-hygiene your-worker --hours 24` — assess the last day of a Worker's logs.
 - `/log-hygiene ~/.claude/logs/worktree-autopush.log` — assess a local cron logfile.
-- `/log-hygiene --repo ~/AIVA-Frontend --apply` — assess + apply safe log improvements in a repo.
+- `/log-hygiene --repo ~/your-app-frontend --apply` — assess + apply safe log improvements in a repo.
 
 ## The loop
 
@@ -53,11 +53,11 @@ Turns a window of real logs into concrete code improvements: ambiguous errors �
 - **Stay in scope.** Improve observability; don't refactor business logic. If a cluster reveals an actual bug (not just a vague message), file a beads issue (`bd create`) and note it — don't silently fix unrelated logic under cover of "log hygiene." (Exception: a one-line obvious fix at the same site is fine; say so.)
 - **No deploy.** This skill prepares edits; deployment is `/ship`.
 
-## Cron mode (the Phase-2 Hermes job — `bd: HOME-w1xq`)
+## Cron mode (scheduled job)
 
-When run headless on a schedule (Mac mini, host `mac-mini`):
+When run headless on a schedule (always-on host `<host-alias>`):
 - Default to `--report-only`; route the report by **actor** per the cron-output-routing rule — findings needing a human decision → Asana; auto-applicable log improvements → a PR or a beads issue, not a silent push.
-- LLM assessment (clustering, rewriting messages) is the openclaw-cron part; pure log *tailing/rotation* should be a systemd timer, not agent tokens (openclaw-native-first rule).
+- LLM assessment (clustering, rewriting messages) is the agent-cron part; pure log *tailing/rotation* should be a systemd timer, not agent tokens (scheduler-native-first rule).
 - Idempotent: dedupe findings against the prior run so the same vague-error cluster isn't re-filed every cycle.
 
 ## Why this exists

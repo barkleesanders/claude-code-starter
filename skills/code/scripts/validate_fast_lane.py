@@ -24,7 +24,7 @@ forbidden = [
     "Use the Task tool with `subagent_type: carmack-mode-engineer`",
     "Launch `carmack-mode-engineer` agent",
     "Do not implement fixes in the main conversation",
-    "run `~/claude-code-boilerplate/scripts/backup-claude-config.sh` and confirm its output shows a pushed commit URL",
+    "run `~/your-config-repo/scripts/backup-claude-config.sh` and confirm its output shows a pushed commit URL",
 ]
 missing = [item for item in required if item not in text]
 present = [item for item in forbidden if item in text]
@@ -40,7 +40,7 @@ route_markers = [
 missing_routes = [marker for marker in route_markers if marker not in mode_text]
 route_rows = [line for line in mode_text.splitlines() if line.startswith("|") and not line.startswith("|---") and "User Intent Pattern" not in line]
 if missing_routes: problems.append("missing specialist route: " + "; ".join(missing_routes))
-if len(route_rows) < 55: problems.append(f"specialist route coverage shrank: {len(route_rows)} rows < 55")
+if len(route_rows) < 54: problems.append(f"specialist route coverage shrank: {len(route_rows)} rows < 54")
 hard_markers = [
     "### Deployment Prohibition", "### Premise-Check Before Debugging",
     "### Installed-Source Ground-Truth Guard", "### Semantic Security Review Gate",

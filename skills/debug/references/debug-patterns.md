@@ -109,7 +109,7 @@ Debug protocol:
 4. If only the non-default category hard-500s, implement a category fallback that preserves the user's intended category in description/telemetry.
 5. Add a regression test that mocks failing category 500 -> known-good fallback success.
 
-Real case (2026-05-09): ImproveBayArea SF311 resubmit failed after "Improve with AI" selected alternate SF categories. Verint hard-500ed those form saves, while the proven street-cleaning form worked. The fix was category-specific fallback plus telemetry, not auth or photo rewrites.
+Real case (2026-05-09): the civic app SF311 resubmit failed after "Improve with AI" selected alternate SF categories. Verint hard-500ed those form saves, while the proven street-cleaning form worked. The fix was category-specific fallback plus telemetry, not auth or photo rewrites.
 
 ### Anti-Pattern: Probing with Curl Defaults Against Browser-Gated Code
 
@@ -171,7 +171,7 @@ npx wrangler d1 execute <DB> --remote --json --command "<the exact query with a 
 
 ### Check 2 — Cache topology (reader ↔ writer must match)
 - For every `readCached*` / `KV.get(key)` / `caches.match(url)` in the route: `grep` the codebase for who **writes** that exact key/URL. Nothing writes it (or only an out-of-band manual script, with no cron) → permanent cache MISS in production → the route always pays the cold path.
-- For every `prewarm*` / cache-warming cron step: `grep` for who **reads** the keys it writes. A warmer that warms keys nothing reads — or warms a *different key-shape* than the route reads first (`oak311:open_data:<city>:<win>:<status>` vs `agg:<city>:<win>`) — is dead work AND a latent perf bug.
+- For every `prewarm*` / cache-warming cron step: `grep` for who **reads** the keys it writes. A warmer that warms keys nothing reads — or warms a *different key-shape* than the route reads first (`app:open_data:<city>:<win>:<status>` vs `agg:<city>:<win>`) — is dead work AND a latent perf bug.
 - The cache-warmer must run **after** the data it depends on lands (warm aggregates after the delta import, not before/in parallel).
 - Cron-written keys get a TTL (a broken cron self-heals); manually-seeded keys the cron must not clobber stay TTL-less on a disjoint key space.
 
@@ -181,7 +181,7 @@ npx wrangler d1 execute <DB> --remote --json --command "<the exact query with a 
 ### Check 4 — TEXT-timestamp index sanity
 Range scan on a TEXT `ts` column: the stored format and the comparison literal must sort lexically the same (both ISO-with-`Z`, or both floating-no-`Z`). `'2026-05-04T12:00:00.000'` stored vs `'2026-05-04T12:00:00.123Z'` queried → wrong rows or a forced `SCAN`. `EXPLAIN QUERY PLAN` must show `USING INDEX`.
 
-**Reference incident (2026-05-12, improvebayarea.com):** `/dashboard/<city>` ran `coverageForCity()` = `SELECT MIN,MAX,COUNT(*),SUM(...) FROM reports WHERE city_id=?` unconditionally before every render (for a footer line + a path gate). For SF that `WHERE` matched 8,603,743 rows — measured: **7,970 ms / 8.6M rows_read per request**. The hourly cron warmed `refreshCityReports`'s raw-rows KV but the route read `agg:<city>:<window>` first (nothing warmed it → permanent miss → live 8-statement batch every hit). And `?w=24h` rendered empty because it was `now()`-anchored against DataSF's ~1-2-day-lagged `requested_datetime`. Three separate design bugs, all invisible to lint/types/tests, fixed across three round-trips that this audit would have collapsed to one. Now also enforced as ship Phase 1.55.
+**Reference incident (2026-05-12, your-app.example.com):** `/dashboard/<city>` ran `coverageForCity()` = `SELECT MIN,MAX,COUNT(*),SUM(...) FROM reports WHERE city_id=?` unconditionally before every render (for a footer line + a path gate). For SF that `WHERE` matched 8,603,743 rows — measured: **7,970 ms / 8.6M rows_read per request**. The hourly cron warmed `refreshCityReports`'s raw-rows KV but the route read `agg:<city>:<window>` first (nothing warmed it → permanent miss → live 8-statement batch every hit). And `?w=24h` rendered empty because it was `now()`-anchored against DataSF's ~1-2-day-lagged `requested_datetime`. Three separate design bugs, all invisible to lint/types/tests, fixed across three round-trips that this audit would have collapsed to one. Now also enforced as ship Phase 1.55.
 
 ---
 

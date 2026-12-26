@@ -11,7 +11,7 @@ A static system prompt tells the agent what it CAN do. Dynamic context tells it 
 
 **The failure case:**
 ```
-User: "Write a little thing about Catherine the Great in my reading feed"
+User: "Write a little thing about Peter the Great in my reading feed"
 Agent: "What system are you referring to? I'm not sure what reading feed means."
 ```
 
@@ -315,7 +315,7 @@ func getChatAgentSystemPrompt() -> String {
 }
 ```
 
-**Result:** When user says "write a little thing about Catherine the Great in my reading feed", the agent:
+**Result:** When user says "write a little thing about Peter the Great in my reading feed", the agent:
 1. Sees "reading feed" → knows to use `publish_to_feed`
 2. Sees available books → finds the relevant book ID
 3. Creates appropriate content for the Feed tab

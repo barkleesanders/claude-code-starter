@@ -1,36 +1,36 @@
 ---
 name: docuseal-cli
-description: Use `dscli` for ALL DocuSeal work — uploading templates, placing fields, creating submissions, sharing signing URLs. The CLI bakes in workarounds for DocuSeal's quirks (silent page-drop on /templates/pdf, submission field-state caching at create time, immediate-email-on-create traps, default_value bleed). Triggers on "docuseal", "dscli", "send a signature request", "create a signing form", anything involving DocuSeal templates or submissions.
+description: Use `your-dscli` for ALL DocuSeal work — uploading templates, placing fields, creating submissions, sharing signing URLs. The CLI bakes in workarounds for DocuSeal's quirks (silent page-drop on /templates/pdf, submission field-state caching at create time, immediate-email-on-create traps, default_value bleed). Triggers on "docuseal", "your-dscli", "send a signature request", "create a signing form", anything involving DocuSeal templates or submissions.
 ---
 
-# DocuSeal CLI (`dscli`)
+# DocuSeal CLI (`your-dscli`)
 
-`dscli` is the agent-friendly DocuSeal client. Located at
-`$HOME/tools/docuseal/dscli`, symlinked to `~/.local/bin/dscli`.
+`your-dscli` is the agent-friendly DocuSeal client. Located at
+`$HOME/tools/docuseal/your-dscli`, symlinked to `~/.local/bin/your-dscli`.
 
 API key at `~/.config/docuseal/api-key.txt` (or `DOCUSEAL_API_KEY` env).
 
-## DO NOT bypass dscli with raw curl/HTTP unless `dscli` lacks the operation
+## DO NOT bypass your-dscli with raw curl/HTTP unless `your-dscli` lacks the operation
 you need. The CLI exists because every raw-call path has at least one trap
 that ate hours on 2026-05-06. Specifically:
 
 1. **`POST /templates/pdf` silently drops field `area.page`.** Every field
-   you upload with `page=N` ends up at `page=0` regardless. `dscli template
+   you upload with `page=N` ends up at `page=0` regardless. `your-dscli template
    upload` therefore creates the template *without* fields; use
-   `dscli template set-fields` to attach fields via PUT, which DOES respect
+   `your-dscli template set-fields` to attach fields via PUT, which DOES respect
    `page` (because the CLI also passes `attachment_uuid` per area).
 
 2. **Submissions cache the template's field layout at create time.** Editing
    a template after a submission exists DOES NOT update the in-flight
-   submission's signing UI. Always `dscli submission archive` and recreate
+   submission's signing UI. Always `your-dscli submission archive` and recreate
    after changing template fields.
 
 3. **`POST /submissions` with `send_email=true` sends emails IMMEDIATELY.**
    Archiving the submission afterwards does not recall the email — the
    recipient's inbox now has a link that 404s with "This submission has
-   been deleted." `dscli submission create` defaults `send_email=false`;
-   you opt in only after verifying field placement via `dscli pdf preview`
-   or `dscli url screenshot`.
+   been deleted." `your-dscli submission create` defaults `send_email=false`;
+   you opt in only after verifying field placement via `your-dscli pdf preview`
+   or `your-dscli url screenshot`.
 
 4. **`default_value` on a text field renders as static text on the PDF
    underlay.** It can visually bleed near adjacent fields and confuse
@@ -41,11 +41,11 @@ that ate hours on 2026-05-06. Specifically:
    DocuSeal renders an icon-sized "click to sign" indicator at the field
    position; making the rect huge just covers nearby printed labels and
    makes the user think the box is doing something it isn't. Use
-   `dscli pdf widgets` to extract the form's actual widget rects.
+   `your-dscli pdf widgets` to extract the form's actual widget rects.
 
 6. **`page` in fields.json is 0-INDEXED — this is the #1 cause of "signature
    placed on the wrong page / didn't render."** (2026-06-24, root cause found
-   by reading `dscli` line 291 + `cmd_template_set_fields`.) A multi-page
+   by reading `your-dscli` line 291 + `cmd_template_set_fields`.) A multi-page
    records request put its two signature fields on `"page": 2` and `"page": 4`
    (thinking 1-indexed = "the 2nd and 4th printed pages"). The PDF had 4 pages
    = valid 0-indexed pages **0,1,2,3**. So `page:2` landed on the 3rd printed
@@ -55,7 +55,7 @@ that ate hours on 2026-05-06. Specifically:
    the Nth printed page, use `"page": N-1`. Locate it programmatically:
    `for i,page in enumerate(fitz.open(pdf)): page.search_for("Signature:")` —
    the `i` it prints IS the value to put in `"page"`.
-   **ALWAYS pass `--pdf <file>` to `set-fields`** — with `--pdf`, dscli calls
+   **ALWAYS pass `--pdf <file>` to `set-fields`** — with `--pdf`, your-dscli calls
    `pdf_page_size(pdf, page)` which raises `IndexError: page N not in document`
    on an out-of-range index, turning this silent bug into a loud error. Without
    `--pdf` it falls back to 612×792 and places the field on a phantom page.
@@ -70,7 +70,7 @@ that ate hours on 2026-05-06. Specifically:
    submission can report `completed` with every field value populated
    server-side while one or more signatures fail to render on the page.
    After any signer finishes, download the signed document
-   (`dscli --json submission get <SID>` → `.documents[].url` → curl it)
+   (`your-dscli --json submission get <SID>` → `.documents[].url` → curl it)
    and rasterize EVERY signature page (`fitz` → `get_pixmap` → Read the
    PNG) to confirm each signature + date is actually visible at its
    field. `status: completed` is NOT proof the signatures rendered — the
@@ -85,42 +85,42 @@ that ate hours on 2026-05-06. Specifically:
    is why this gate exists: PostGrid accepted the same file silently and
    *rasterized* it — a 4 MB upload became a **137 MB** print artifact that stalled
    at `status: printing` for 81 days with `errorMessage: null`.)
-   `dscli template upload` runs `pdffonts` first and refuses to upload, printing the
+   `your-dscli template upload` runs `pdffonts` first and refuses to upload, printing the
    exact remedy. Use `--embed-fonts` to auto-fix via ghostscript (also shrank a real
    87-page packet 4.0 MB → 2.8 MB), or `--allow-unembedded` to override.
    **Also re-embed AFTER signing** — DocuSeal re-renders its own output, so the
    signed PDF must be checked again before it goes to any print/mail vendor:
    `pdffonts signed.pdf | awk 'NR>2 && $(NF-3)=="no"'` must be empty.
-   Reference incident: Sanders ABCMR filing, 63 unembedded fonts across 125 total.
+   Reference incident: a government records filing, 63 unembedded fonts across 125 total.
 
 ## Commands at a glance
 
 ```
-dscli --help                                      # full reference
-dscli [--json] template upload <pdf> [--name X]   # upload, no fields yet
-dscli [--json] template add-roles <id> "R1,R2"    # add submitter roles
-dscli [--json] template set-fields <id> <json> [--pdf <pdf>]
+your-dscli --help                                      # full reference
+your-dscli [--json] template upload <pdf> [--name X]   # upload, no fields yet
+your-dscli [--json] template add-roles <id> "R1,R2"    # add submitter roles
+your-dscli [--json] template set-fields <id> <json> [--pdf <pdf>]
                                                   # PUT fields (correct path)
-dscli [--json] template get <id> [--fields-only]
-dscli [--json] template list
-dscli [--json] template delete <id> --force       # archives subs first
-dscli [--json] template archive-subs <id>
+your-dscli [--json] template get <id> [--fields-only]
+your-dscli [--json] template list
+your-dscli [--json] template delete <id> --force       # archives subs first
+your-dscli [--json] template archive-subs <id>
 
-dscli [--json] submission create <tid> <json>
+your-dscli [--json] submission create <tid> <json>
        [--send-email] [--order preserved] [--subject X --body Y]
-dscli [--json] submission get <id>
-dscli [--json] submission list [--template-id N]
-dscli [--json] submission archive <id>
-dscli [--json] submission urls <id>               # role | name | status | URL
+your-dscli [--json] submission get <id>
+your-dscli [--json] submission list [--template-id N]
+your-dscli [--json] submission archive <id>
+your-dscli [--json] submission urls <id>               # role | name | status | URL
 
-dscli [--json] pdf widgets <pdf>                  # PDF AcroForm fields
-dscli [--json] pdf prefill <pdf> <out> <values.json> [--checkboxes-json '...']
-dscli [--json] pdf preview <pdf> --out preview.pdf --template-id <id>
+your-dscli [--json] pdf widgets <pdf>                  # PDF AcroForm fields
+your-dscli [--json] pdf prefill <pdf> <out> <values.json> [--checkboxes-json '...']
+your-dscli [--json] pdf preview <pdf> --out preview.pdf --template-id <id>
                                                   # Overlay rects on PDF
                                                   # for visual verification
 
-dscli [--json] url check <url>                    # live? archived? title
-dscli [--json] url screenshot <url> [--out X --full]   # via agent-browser
+your-dscli [--json] url check <url>                    # live? archived? title
+your-dscli [--json] url screenshot <url> [--out X --full]   # via agent-browser
 ```
 
 `--json` is a GLOBAL flag (must come before the subcommand).
@@ -130,17 +130,17 @@ dscli [--json] url screenshot <url> [--out X --full]   # via agent-browser
 ```bash
 # 1. Pre-fill any data fields on the source PDF (subject info, recipient,
 #    reason text, checkboxes). Bake so DocuSeal sees a static document.
-dscli pdf widgets form.pdf > /tmp/widgets.json   # discover field names
+your-dscli pdf widgets form.pdf > /tmp/widgets.json   # discover field names
 echo '{"FullName-FLD": "Jane Doe", ...}' > /tmp/values.json
-dscli pdf prefill form.pdf /tmp/prefilled.pdf /tmp/values.json \
+your-dscli pdf prefill form.pdf /tmp/prefilled.pdf /tmp/values.json \
       --checkboxes-json '["Box1","Box2"]'
 
 # 2. Upload the prefilled PDF as a template (no fields yet).
-TID=$(dscli --json template upload /tmp/prefilled.pdf --name "Form X" \
+TID=$(your-dscli --json template upload /tmp/prefilled.pdf --name "Form X" \
         | jq -r .id)
 
 # 3. Add the signing roles you need. Names become role IDs in submissions.
-dscli template add-roles "$TID" "Witness 1,Subject,Witness 2"
+your-dscli template add-roles "$TID" "Witness 1,Subject,Witness 2"
 
 # 4. Place signature/text/date/checkbox fields. fields.json schema:
 #    [
@@ -152,10 +152,10 @@ dscli template add-roles "$TID" "Witness 1,Subject,Witness 2"
 #    ]
 #    Rect is PDF points (top-left origin). Pass --pdf so exact page dims
 #    are used (avoids assuming 612×792).
-dscli template set-fields "$TID" fields.json --pdf /tmp/prefilled.pdf
+your-dscli template set-fields "$TID" fields.json --pdf /tmp/prefilled.pdf
 
 # 5. VISUALLY VERIFY before sending. Render a preview with rects overlaid.
-dscli pdf preview /tmp/prefilled.pdf --template-id "$TID" \
+your-dscli pdf preview /tmp/prefilled.pdf --template-id "$TID" \
       --out /tmp/preview.pdf
 # Open /tmp/preview.pdf in Preview.app; confirm rects sit where signers
 # will actually need to sign / type.
@@ -164,21 +164,21 @@ dscli pdf preview /tmp/prefilled.pdf --template-id "$TID" \
 #    URLs are shared.
 cat > /tmp/submitters.json <<EOF
 [
-  {"role":"Witness 1","email":"a@x.com","name":"Alice"},
-  {"role":"Subject",  "email":"b@x.com","name":"Bob"},
-  {"role":"Witness 2","email":"c@x.com","name":"Carol"}
+  {"role":"Witness 1","email":"a@example.com","name":"Alice"},
+  {"role":"Subject",  "email":"b@example.com","name":"Bob"},
+  {"role":"Witness 2","email":"c@example.com","name":"Carol"}
 ]
 EOF
-dscli --json submission create "$TID" /tmp/submitters.json \
+your-dscli --json submission create "$TID" /tmp/submitters.json \
       --order preserved > /tmp/sub.json
 SID=$(jq -r .submission_id /tmp/sub.json)
 
 # 7. Surface URLs to the user (or trigger DocuSeal email by recreating
 #    with --send-email once you're confident).
-dscli submission urls "$SID"
+your-dscli submission urls "$SID"
 
 # 8. After signers complete: pull the signed PDF.
-dscli --json submission get "$SID" | jq '.documents'
+your-dscli --json submission get "$SID" | jq '.documents'
 ```
 
 ## CRITICAL: every field needs a `uuid` attribute
@@ -190,7 +190,7 @@ ALL fields without a uuid then share the SAME form slot — typing in any
 one of them overwrites the others. The "type a sig and the address
 appears in both" bug is purely a manifestation of this.
 
-`dscli template set-fields` auto-generates a UUIDv4 per field if you
+`your-dscli template set-fields` auto-generates a UUIDv4 per field if you
 don't supply one. Don't bypass it. If you ever PUT fields directly via
 HTTP, include a unique `uuid` per field or expect cross-field overwrites.
 
@@ -208,7 +208,7 @@ types their name (or any text), and clicks NEXT, DocuSeal does two things:
    next text field for that submitter** (BUG).
 
 The text field then renders something like
-`77866bd2-fe60-4c80-9533-e0f6ccff8e66` until the user manually clears it.
+`<submission-id>` until the user manually clears it.
 If the submitter has a cached prior value (e.g., they typed their address
 into a sig field on an earlier attempt), the cached value renders instead.
 
@@ -257,52 +257,52 @@ mode** so they don't get the auto-fill surprise.
 
 Don't try to PUT-fix a live submission's layout — it won't update. Always:
 
-1. `dscli url check <url>` — confirms whether it's live or archived.
-2. `dscli url screenshot <url> --full --out /tmp/shot.png` — see what the
+1. `your-dscli url check <url>` — confirms whether it's live or archived.
+2. `your-dscli url screenshot <url> --full --out /tmp/shot.png` — see what the
    signer sees.
-3. Adjust template fields with `dscli template set-fields`.
-4. Archive AND recreate the submission with `dscli submission archive`
-   then `dscli submission create`. Critical: the OLD URL becomes a
+3. Adjust template fields with `your-dscli template set-fields`.
+4. Archive AND recreate the submission with `your-dscli submission archive`
+   then `your-dscli submission create`. Critical: the OLD URL becomes a
    "deleted" page in the recipient's inbox — make sure you tell the user
    to use the NEW URL, not the old email.
 
-## Three instances: CLOUD (default), SELF-HOSTED (`--self`), SEALWORKER (`--seal`)
+## Three instances: CLOUD (default), SELF-HOSTED (`--self`), SEAL_WORKER (`--seal`)
 
-| | cloud | self-hosted | sealworker |
+| | cloud | self-hosted | your-seal-worker |
 |---|---|---|---|
 | flag | *(default)* | `--self` (or `DOCUSEAL_SELF=1`) | `--seal` (or `SEAL_MODE=1` / `DOCUSEAL_SEAL=1`) |
-| base | `https://api.docuseal.com` | `https://docuseal.example.com/api` | `SEALWORKER_API_BASE` env, else `~/.config/docuseal/seal-base.txt`, else `https://seal.example.com/api` |
-| key | `~/.config/docuseal/api-key.txt` | `~/.config/docuseal/api-key-selfhosted.txt` | `DOCUSEAL_API_KEY` env or `~/.config/docuseal/api-key-sealworker.txt` |
-| edition | Pro (SaaS) | **OSS** — some APIs are Pro-gated (below) | sealworker (Workers-native, `~/sealworker`) — implements the cloud API subset dscli uses, **including `POST /templates/pdf`** (the OSS Pro-gap and Rails-session workaround do NOT apply in seal mode) |
-| edge | none | **Cloudflare Access** (email allowlist) | none on `/api/*` (Access is path-scoped to `/admin*` only; if `SEALWORKER_CF_COOKIE` is set, dscli sends it) |
+| base | `https://api.docuseal.com` | `https://docuseal.example.com/api` | `SEAL_WORKER_API_BASE` env, else `~/.config/docuseal/seal-base.txt`, else `https://seal.example.com/api` |
+| key | `~/.config/docuseal/api-key.txt` | `~/.config/docuseal/api-key-selfhosted.txt` | `DOCUSEAL_API_KEY` env or `~/.config/docuseal/api-key-your-seal-worker.txt` |
+| edition | Pro (SaaS) | **OSS** — some APIs are Pro-gated (below) | your-seal-worker (Workers-native, `~/your-seal-worker`) — implements the cloud API subset your-dscli uses, **including `POST /templates/pdf`** (the OSS Pro-gap and Rails-session workaround do NOT apply in seal mode) |
+| edge | none | **Cloudflare Access** (email allowlist) | none on `/api/*` (Access is path-scoped to `/admin*` only; if `SEAL_WORKER_CF_COOKIE` is set, your-dscli sends it) |
 
 ```bash
-dscli --json template list           # cloud
-dscli --self --json template list    # self-hosted
-dscli --seal --json template list    # sealworker
-# local sealworker dev:
-SEALWORKER_API_BASE=http://localhost:8787/api DOCUSEAL_API_KEY=testkey-sealworker-dev \
-  dscli --seal --json template list
+your-dscli --json template list           # cloud
+your-dscli --self --json template list    # self-hosted
+your-dscli --seal --json template list    # your-seal-worker
+# local your-seal-worker dev:
+SEAL_WORKER_API_BASE=http://localhost:8787/api DOCUSEAL_API_KEY=testkey-your-seal-worker-dev \
+  your-dscli --seal --json template list
 ```
 
 `--seal` needs no cookie plumbing; `template upload` works there (unlike
 `--self`). Signing URLs printed by `submission create`/`submission urls`
 PREFER the server-returned `embed_src` verbatim, falling back to deriving the
-host from the active API base (`signing_url()`/`sign_origin()` in dscli) —
+host from the active API base (`signing_url()`/`sign_origin()` in your-dscli) —
 cloud still prints `https://docuseal.com/s/...` byte-identically, while
 `--self`/`--seal` print their own hosts (this fixed two previously hardcoded
 `docuseal.com/s/` builders; verified 2026-07-12: `--seal` against wrangler dev
-prints `http://localhost:8787/s/<slug>`). Cloud->sealworker migration + PDF
+prints `http://localhost:8787/s/<slug>`). Cloud->your-seal-worker migration + PDF
 archive: `~/tools/docuseal/migrate-cloud-to-seal.py` (`templates [--dry-run]`
 and `archive`; cloud strictly read-only; field uuids preserved verbatim;
 idempotent via `external_id "cloud:<id>"`; `--limit N` / `--only ids` for
 test runs).
 
 `--self` auto-attaches the CF Access `CF_Authorization` cookie by reading the
-logged-in Chrome profile via `~/tools/cookies-txt`. If Access has expired, dscli
+logged-in Chrome profile via `~/tools/cookies-txt`. If Access has expired, your-dscli
 tells you to re-open the site in Chrome and finish the OTP. Two other traps it
 already handles: CF's Browser Integrity Check **403s (error 1010)** the default
-Python-urllib User-Agent (dscli now sends its own UA), and an expired Access
+Python-urllib User-Agent (your-dscli now sends its own UA), and an expired Access
 session comes back as a **302 to cloudflareaccess.com**, not a 401.
 
 ### Self-hosted is the OSS edition — creating a template from a PDF is Pro-only
@@ -315,7 +315,7 @@ POST /api/templates/html  -> 404   (same)
 POST /api/templates/docx  -> 404   (same)
 ```
 
-So `dscli --self template upload` **cannot work** — that command posts to
+So `your-dscli --self template upload` **cannot work** — that command posts to
 `/templates/pdf`. But `PUT /api/templates/{id}` IS in OSS and permits
 `external_id`, `submitters[]`, and full `fields[]` (areas/pages/uuids,
 conditions, options, validation). The working shape is therefore two-legged:
@@ -333,9 +333,9 @@ future "put this PDF on the self-hosted box" automation.
 
 - API key (cloud): `~/.config/docuseal/api-key.txt`
 - API key (self):  `~/.config/docuseal/api-key-selfhosted.txt`
-- API key (seal):  `~/.config/docuseal/api-key-sealworker.txt`
+- API key (seal):  `~/.config/docuseal/api-key-your-seal-worker.txt`
 - Base URL: `https://api.docuseal.com`; override with `DOCUSEAL_API_BASE`, or
-  pass `--self` / `--seal` (seal base: `SEALWORKER_API_BASE` env, else
+  pass `--self` / `--seal` (seal base: `SEAL_WORKER_API_BASE` env, else
   `~/.config/docuseal/seal-base.txt`, else `https://seal.example.com/api`).
 - Self-hosted admin password: `~/docuseal-worker/.secrets/DOCUSEAL_ADMIN_PASSWORD`
 - PyMuPDF (`fitz`) required for `pdf` subcommands — installed system-wide.
@@ -355,7 +355,7 @@ Fix is `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` +
 
 ## Source
 
-- CLI: `$HOME/tools/docuseal/dscli`
+- CLI: `$HOME/tools/docuseal/your-dscli`
 - Skill: `$HOME/.claude/skills/docuseal-cli/SKILL.md`
 - API key: `~/.config/docuseal/api-key.txt`
 

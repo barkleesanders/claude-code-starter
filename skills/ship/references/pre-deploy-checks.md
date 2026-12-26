@@ -69,7 +69,7 @@ Covers Phase -1 (repository context verification), Phase -0 (merge conflict reso
 7.5. **Deploy-Target Collision Check (Cloudflare Workers — added 2026-07-06)**:
    **Purpose**: never let this checkout's `wrangler deploy` silently clobber a DIFFERENT project's production worker, and never deploy a repo whose domain is actually served by another checkout.
    - **Same-name collision**: grep the fleet for other checkouts declaring this worker `name`:
-     `grep -rl "name = \"<name>\"\|\"name\": \"<name>\"" ~/ --include='wrangler.*' 2>/dev/null | grep -v node_modules` — two checkouts with one name means a deploy from the wrong one overwrites the other's prod (found live 2026-07-06: `oak311-doge/wrangler.toml` had `name = "improvebayarea"`; a naive deploy from the oak311 checkout would have clobbered improvebayarea.com). Deploy only from the canonical checkout; env-scoped deploys must pass `--env` explicitly.
+     `grep -rl "name = \"<name>\"\|\"name\": \"<name>\"" ~/ --include='wrangler.*' 2>/dev/null | grep -v node_modules` — two checkouts with one name means a deploy from the wrong one overwrites the other's prod (found live 2026-07-06: `old-fork/wrangler.toml` had `name = "prod-app"`; a naive deploy from the stale checkout would have clobbered the production domain). Deploy only from the canonical checkout; env-scoped deploys must pass `--env` explicitly.
    - **Same-domain claim**: if another local repo's config claims the same routes/domains, resolve which worker ACTUALLY serves the domain before deploying either — `GET zones/{id}/workers/routes` + `GET accounts/{id}/workers/domains?zone_id=` (found live 2026-07-06: `example.com` and `example.com-1` both claimed example.com/*; the live zone showed custom domains → `example-com`, making `-1`'s `cache-buster` stale — deploying it would have been a no-op-at-best config trap). The API answer wins over both configs.
 
 8. **Auto-Deploy Surface — detect & DISPLAY (MANDATORY — added 2026-06-25)**:
@@ -127,7 +127,7 @@ git push -u origin HEAD                       # always
 
 ## Phase -0.4: WORKERS CACHE SAFETY GATE (MANDATORY for CF Workers — added 2026-07-06)
 
-**Purpose**: A Worker with `cache.enabled: true` (the [Workers Cache](https://developers.cloudflare.com/workers/cache/configuration/) feature) must be enabled *correctly and safely* before it ships. The dangerous class: Workers Cache **heuristically caches any `200` response with no `Cache-Control` for 2 hours** — so a cookie/session-authed GET returning `200` with no `Set-Cookie` and no `Cache-Control` on that response gets cached and served **cross-user** (data leak). The 2026-07-06 audit nearly blanket-enabled it on AIVA (135 Clerk-cookie-authed no-header GET routes) — the gate exists to stop exactly that.
+**Purpose**: A Worker with `cache.enabled: true` (the [Workers Cache](https://developers.cloudflare.com/workers/cache/configuration/) feature) must be enabled *correctly and safely* before it ships. The dangerous class: Workers Cache **heuristically caches any `200` response with no `Cache-Control` for 2 hours** — so a cookie/session-authed GET returning `200` with no `Set-Cookie` and no `Cache-Control` on that response gets cached and served **cross-user** (data leak). The 2026-07-06 audit nearly blanket-enabled it on the app (135 Clerk-cookie-authed no-header GET routes) — the gate exists to stop exactly that.
 
 **When this fires**: any repo whose wrangler config sets `cache.enabled: true`. No-op otherwise.
 
@@ -135,7 +135,7 @@ git push -u origin HEAD                       # always
 1. `cache.enabled` is actually true (skips cleanly if absent/false).
 2. **wrangler ≥ 4.69** — below that the flag is silently IGNORED at deploy (feature inert). WARN.
 3. Only `enabled` / `cross_version_cache` keys under `cache` (others → wrangler validation error). BLOCK.
-4. **The leak class**: if a cookie/session **auth surface** exists (`getAuth`/`clerk`/`getCookie`/`session*`/`userId`…) AND there is **no global `no-store` default** (a middleware defaulting responses to `no-store`, or the per-entrypoint gateway pattern), it **BLOCKS** (exit 2). Fix = default every response to `Cache-Control: private, no-store` and have public routes explicitly opt in to `public, max-age=…` (reference: `improvebayarea/src/cache_headers.ts`), or disable cache on the `default` entrypoint via the `exports` map.
+4. **The leak class**: if a cookie/session **auth surface** exists (`getAuth`/`clerk`/`getCookie`/`session*`/`userId`…) AND there is **no global `no-store` default** (a middleware defaulting responses to `no-store`, or the per-entrypoint gateway pattern), it **BLOCKS** (exit 2). Fix = default every response to `Cache-Control: private, no-store` and have public routes explicitly opt in to `public, max-age=…` (reference: `<second-app>/src/cache_headers.ts`), or disable cache on the `default` entrypoint via the `exports` map.
 
 **Re-verify against LIVE docs (do not trust the cached assumptions in the script)**: `WebFetch https://developers.cloudflare.com/workers/cache/configuration/` and confirm the min wrangler version, the "no-Cache-Control ⇒ heuristically cached" rule, and the allowed `cache` keys still hold. The config surface is new (shipped 2026-07) and may change.
 
@@ -191,25 +191,25 @@ git push -u origin HEAD                       # always
 - If not Vercel project: Skip to Phase 1
 
 
-## Remote CLI / agent-runtime deploy verification (Mac mini · Hermes · launchd) — MANDATORY (2026-06-19)
+## Remote CLI / agent-runtime deploy verification (remote host · agent runner · launchd) — MANDATORY (2026-06-19)
 
-When a deploy installs a CLI/tool/script on a **remote runner** (Mac mini, Hermes host) for
+When a deploy installs a CLI/tool/script on a **remote runner** (remote workstation, agent host) for
 unattended/agent use, "files copied" is NOT "works on the runner". Before declaring done:
 
-1. **Pin absolute interpreter paths** in the shim AND the launchd plist / Hermes script —
+1. **Pin absolute interpreter paths** in the shim AND the launchd plist / agent-runner script —
    non-interactive ssh, launchd, and cron run with a bare PATH (no Homebrew, no `~/.local/bin`); a
    `#!/usr/bin/env node` shebang fails there. Put node at `/opt/homebrew/bin/node`; set plist `PATH`.
-2. **Verify via the REAL invocation path, not an interactive shell.** Run the actual launchd-/Hermes-
+2. **Verify via the REAL invocation path, not an interactive shell.** Run the actual launchd-/agent-runner-
    invoked command: `launchctl kickstart gui/$(id -u)/<job>` then read the log;
-   `hermes cron list`/run the tracker script directly; `ssh host 'PATH=… <tool> --json'`. Confirm real
+   `<agent-runner> cron list`/run the tracker script directly; `ssh host 'PATH=… <tool> --json'`. Confirm real
    output (live data), exit code, and that the job appears loaded.
 3. **A `which`/`grep` over `ssh host 'cmd'` (BatchMode) false-negatives** (bare PATH) — never conclude
    "not installed / job missing" from it; probe absolute paths. (See the matching blind-spots entry.)
 4. **Secrets / session state**: gitignore captured cookies/tokens; give the remote a refresh path
    (a capture host pushes fresh state; a keepalive timer keeps a session warm). Split work per the
-   cron-routing rule: deterministic ping → launchd timer; interpret-and-notify → Hermes cron
+   cron-routing rule: deterministic ping → launchd timer; interpret-and-notify → agent-runner cron
    (`--no-agent --deliver origin`).
 
-Reference incident: 2026-06-19 caltrans-pra → mac-mini — node + hermes both "not found" via BatchMode
-ssh but present; verified only after running the real launchd keepalive (HTTP 200 log) + `hermes cron
+Reference incident: 2026-06-19 a records tracker → remote host — node + the agent runner both "not found" via BatchMode
+ssh but present; verified only after running the real launchd keepalive (HTTP 200 log) + `<agent-runner> cron
 list` with an explicit PATH + the tracker script (rc=0, state written with live request data).

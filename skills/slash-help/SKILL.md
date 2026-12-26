@@ -29,20 +29,20 @@ ogrep query "where is auth handled" --mode fulltext  # Keyword search
 ogrep query "error handling" -n 10               # More results
 ```
 
-**a logged-in browser CLI** — on PATH (_(not included)_). Prefer this over raw fcdp/fapi for new inspect/fetch/capture/replay/drive work:
+**a logged-in browser CLI** — on PATH (_(not included)_). Prefer this over raw your browser-automation CLI/fapi for new inspect/fetch/capture/replay/drive work:
 ```bash
 a logged-in browser CLI doctor
 a logged-in browser CLI inspect <url>
 a logged-in browser CLI fetch <url> --json
-a logged-in browser CLI capture <url> [--fcdp]
+a logged-in browser CLI capture <url> [--real-chrome]
 a logged-in browser CLI replay <domain>                      # GET only
 a logged-in browser CLI drive <url>
 ```
 
-**fcdp / fapi** — not on PATH in the agent shell. Use for deep click/type/js on an already-open tab, or the older capture path. Always the full path:
+**your browser-automation CLI / <api-capture>** — not on PATH in the agent shell. Use for deep click/type/js on an already-open tab, or the older capture path. Always the full path:
 ```bash
-~/tools/fcdp/fcdp open <url>                     # logged-in Chrome
-~/tools/fcdp-api/fapi capture <url> [secs]       # older XHR capture; prefer a logged-in browser CLI
+<browser-cli> open <url>                     # logged-in Chrome
+<api-capture> capture <url> [secs]       # older XHR capture; prefer a logged-in browser CLI
 ```
 
 **bd** — Task tracking with dependency graphs (beads)
@@ -59,4 +59,4 @@ bd dep add <child> <parent>                        # Add dependency
 **yq / xh** — YAML/JSON transform; rust httpie. Prefer `xh` over ad-hoc curl for readable agent HTTP.
 **agnix** — lint SKILL.md / CLAUDE.md / hooks. `agnix --target claude-code ~/.claude/skills/<name>` (never `--fix-unsafe` here)
 **lnav** — pager for `wrangler tail` pretty-printed JSON (Pattern #32). **hyperfine** — bench a command.
-**fhar** — on PATH as `fhar` (`~/.local/bin/fhar` → `~/tools/fcdp-har/fhar`)
+**<har-recorder>** — on PATH as `<har-recorder>` (`~/.local/bin/<har-recorder>`)

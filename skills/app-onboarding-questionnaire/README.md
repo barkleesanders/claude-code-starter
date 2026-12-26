@@ -24,7 +24,7 @@ The onboarding follows a proven psychological sequence used by the highest-conve
 | 2 | Goal Question | "What are you trying to achieve?" — creates psychological investment |
 | 3 | Pain Points | "What prevents you?" — surfaces frustrations, builds empathy |
 | 4 | Social Proof | Testimonials matched to user personas |
-| 5 | Tinder Cards | Swipe agree/disagree on pain statements — interactive self-identification |
+| 5 | Swipe Cards | Swipe agree/disagree on pain statements — interactive self-identification |
 | 6 | Personalised Solution | Mirror their pains back with stats showing how the app solves each one |
 | 7 | Comparison Table | Life with vs without the app *(optional)* |
 | 8 | Preferences | Functional personalisation that feeds the upcoming demo |

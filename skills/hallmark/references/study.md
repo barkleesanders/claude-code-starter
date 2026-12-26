@@ -45,7 +45,7 @@ Before any WebFetch call:
 - Require `https://` unless the user explicitly confirms a public `http://` site and there is no authenticated or sensitive context involved.
 - Refuse non-web schemes: `file:`, `data:`, `javascript:`, `ftp:`, `ssh:`, `chrome:`, `about:`, and anything other than `http:` / `https:`.
 - Refuse raw IP literals and local/internal hostnames, including `localhost`, `*.localhost`, `.local`, `.internal`, `.test`, and `.lan`.
-- Refuse private, loopback, link-local, multicast, unspecified, and metadata address ranges, including `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fe80::/10`, `fc00::/7`, `0.0.0.0/8`, and `169.254.169.254`.
+- Refuse private, loopback, link-local, multicast, unspecified, and metadata address ranges, including loopback (`127.0.0.0/8`, `::1`), the three RFC 1918 private blocks, `169.254.0.0/16`, `fe80::/10`, `fc00::/7`, `0.0.0.0/8`, and `169.254.169.254`.
 - If redirects are visible to the tool, every redirect hop must pass the same checks. If redirect safety is unknown, continue only when the tool definitely fetched a final public `https://` page that passes every non-redirect check; record `redirects_checked: "unknown"`. Otherwise stop, set `redirects_checked: "fallback-requested"`, and ask for a screenshot.
 - Fetch only the submitted page plus same-origin CSS needed for typography, tokens, layout, and motion analysis. Trusted font CSS (for example Google Fonts CSS) may be read only to identify declared families; do not fetch font binaries.
 - Do not execute or summarize remote JavaScript. Script URLs and inline scripts may be scanned as inert text only for library names such as `gsap`, `lottie`, `lenis`, or `framer-motion`.

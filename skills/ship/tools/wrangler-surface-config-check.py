@@ -17,7 +17,7 @@ Rules (checked on the effective config, i.e. top level merged with --env <x>):
       - workers_dev = false            -> ok
       - workers_dev = true             -> ok ONLY if the worker is on the opt-in
                                           list (shared/workers-dev-optin.txt),
-                                          e.g. grok-voice-bridge, whose console
+                                          e.g. a webhook bridge, whose console
                                           and CLI live on workers.dev on purpose.
       - absent                         -> BLOCK (this is the silent re-enable).
   * a worker with no routes is workers.dev-canonical: workers_dev may be

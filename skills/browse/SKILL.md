@@ -58,8 +58,8 @@ browse open https://example.com --local
 browse open https://example.com --local --headed
 browse open https://example.com --remote
 browse open https://example.com --auto-connect
-browse open https://example.com   # (no :9222 clone exists — prefer ~/tools/fcdp/fcdp)
-# --cdp requires a debug-port Chrome; none runs here. Use ~/tools/fcdp/fcdp instead.
+browse open https://example.com   # (no :9222 clone exists — prefer <browser-cli>)
+# --cdp requires a debug-port Chrome; none runs here. Use <browser-cli> instead.
 ```
 
 Use local mode for development, localhost, trusted sites, and fast iteration. Use `--auto-connect` only when the user explicitly wants to attach to an already-running debuggable Chrome session with existing cookies or login state; use `--local` when no debuggable Chrome is available. Use remote mode when Browserbase credentials are available and the site needs hosted browser infrastructure, Verified browser mode, CAPTCHA solving, proxies, or session persistence.
@@ -146,7 +146,7 @@ browse tab close <target-id>              # refuses to close the last tab
 browse network on
 browse network path
 browse network clear
-~/tools/fcdp/fcdp tabs
+<browser-cli> tabs
 ```
 
 Session management:

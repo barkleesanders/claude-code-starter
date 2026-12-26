@@ -21,14 +21,14 @@ For every row in the Notion DB:
 1. **Auto-title** — if the title is blank or equals the URL:
    - X / Twitter URLs: `publish.twitter.com/oembed` (no auth needed)
    - Other URLs: scrapes `og:title` then `<title>` tag
-2. **Auto-tag** — multi-select tags: `ai`, `coding`, `tool`, `aiva`, `va`, `marketing`, `tax`, `nonprofit`, `design`, `personal-finance`, `event`, `shopping`, `startup`, `meme`, `x-post`, `ig-post`, `github`, `video`, `meta-ad`
+2. **Auto-tag** — multi-select tags: `ai`, `coding`, `tool`, `product`, `marketing`, `tax`, `nonprofit`, `design`, `personal-finance`, `event`, `shopping`, `startup`, `meme`, `x-post`, `ig-post`, `github`, `video`, `meta-ad`
 3. **Dedupe detection** — strips `utm_*`, `fbclid`, `s=12`, etc. and groups by canonical URL
-4. **Linear suggestions** — appends a JSONL row to `~/tools/notion-link-triage/suggestions.jsonl` for any entry that hits a high-signal tag (`tool`, `aiva`, `coding`, `ai`, `marketing`, `tax`, `nonprofit`)
+4. **Linear suggestions** — appends a JSONL row to `~/tools/notion-link-triage/suggestions.jsonl` for any entry that hits a high-signal tag (`tool`, `product`, `coding`, `ai`, `marketing`, `tax`, `nonprofit`)
 
 ## Source database
 
-- DB ID: `1c207f660378818c81a1cfbd2323746b`
-- URL: <https://www.notion.so/1c207f660378818c81a1cfbd2323746b?v=1c207f66037881e990ae000c5c56cbd8>
+- DB ID: `<database-id>`
+- URL: <https://www.notion.so/<database-id>?v=<view-id>>
 - Schema: `Name` (title), `URL`, `Tags` (multi_select), `Date`, `Created`
 - Auth: Composio Notion (already connected, see `node ~/tools/<your-mcp>/client.cjs status`)
 
@@ -73,8 +73,8 @@ When user pastes a Notion link URL or adds a new entry:
 | Tag | Suggested Linear team / project |
 |---|---|
 | `coding`, `tool`, `ai`, `github` | Personal → Coding Work |
-| `aiva`, `va`, `marketing` | AIVA → Marketing |
-| `tax`, `nonprofit`, `legal` | AIVA → Admin Work (or Personal → Admin Work) |
+| `product`, `marketing` | Your app → Marketing |
+| `tax`, `nonprofit`, `legal` | Your app → Admin Work (or Personal → Admin Work) |
 | `design` | Personal → Coding Work (UI inspiration) |
 | `event`, `shopping`, `meme`, `personal-finance` | Personal → Personal Recurring (or skip) |
 

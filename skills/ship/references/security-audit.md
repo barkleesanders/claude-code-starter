@@ -41,10 +41,10 @@ npm run build 2>&1
 
 ### Full playbook + the traps that bite (load `~/.claude/skills/shared/dependency-audit.md`)
 
-The steps above are the happy path. Apply the shared **Dependency Audit Playbook** for the failure modes a naive `npm audit fix` misses (all observed 2026-06-15, improvebayarea):
+The steps above are the happy path. Apply the shared **Dependency Audit Playbook** for the failure modes a naive `npm audit fix` misses (all observed 2026-06-15, the second app):
 
 - **Scan EVERY manifest, not just root.** `find . -name package-lock.json -not -path '*/node_modules/*'` — sub-apps (`mobile/`, `functions/`, `apps/*`) carry their own lockfile AND their own alerts. Run `npm audit` in each directory.
-- **`npm audit` ≠ Dependabot.** Different advisory DBs surface different vulns. improvebayarea's Dependabot page listed 12 (esbuild/tar/minimatch/uuid); `npm audit` ALSO flagged ws + vite. Fix the **union** of `gh api .../dependabot/alerts` + per-manifest `npm audit`.
+- **`npm audit` ≠ Dependabot.** Different advisory DBs surface different vulns. the second app's Dependabot page listed 12 (esbuild/tar/minimatch/uuid); `npm audit` ALSO flagged ws + vite. Fix the **union** of `gh api .../dependabot/alerts` + per-manifest `npm audit`.
 - **Scope overrides when a package coexists at multiple majors.** A blanket `"minimatch":"3.1.4"` forces glob's `minimatch@8/@10` (NOT vulnerable, different API) down to v3 and breaks them. Use `"<parent>": { "minimatch": "^3.1.4" }`; afterward confirm with `npm ls <pkg>` that the safe majors are untouched.
 - **An existing override floor can itself be vulnerable.** `"ws":"^8.20.1"` still resolved `8.20.1`, which was `<8.21.0` (the patched version). An override is not a fix unless its floor ≥ patched.
 - **Verify the patched version is PUBLISHED before writing it:** `npm view <pkg>@<patched> version`. An unpublished version makes `npm install` fail.

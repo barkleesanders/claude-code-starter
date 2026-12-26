@@ -215,7 +215,7 @@ grep -rn "document.documentElement.style" --include="*.tsx" src/react-app/ | gre
 
 ### ⚠️ The contrast check MUST alpha-composite, or it lies
 
-Implemented as *"first ancestor whose background isn't transparent"*, a contrast check produces confident **false positives**. Translucent tint panels (`rgba(255,190,46,.1)` gold, `rgba(255,255,255,.05)` white) over a dark body are common; treating a 10%-alpha tint as opaque compares gold text against gold and reports **1.00:1 "invisible text"** for a panel that is actually gold-on-navy and perfectly legible. This produced **6 bogus failures** across AIVA's SSR routes on first run (2026-07-27).
+Implemented as *"first ancestor whose background isn't transparent"*, a contrast check produces confident **false positives**. Translucent tint panels (`rgba(255,190,46,.1)` gold, `rgba(255,255,255,.05)` white) over a dark body are common; treating a 10%-alpha tint as opaque compares gold text against gold and reports **1.00:1 "invisible text"** for a panel that is actually gold-on-navy and perfectly legible. This produced **6 bogus failures** across the app's SSR routes on first run (2026-07-27).
 
 Collect every layer with `a > 0` up to the first **opaque** one, then composite back down:
 

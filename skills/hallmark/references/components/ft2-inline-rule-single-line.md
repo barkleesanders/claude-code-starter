@@ -5,6 +5,6 @@ A single horizontal line of credits, address, copyright. Hairline rule above. No
 
 ```html
 <footer class="foot-line">
-  <p>© 2026 · 137 Marlow Street · MIT licensed</p>
+  <p>© 2026 · Example Co · MIT licensed</p>
 </footer>
 ```

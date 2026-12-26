@@ -1,7 +1,7 @@
 # Hono on Cloudflare Workers + Vite (dual server/client build)
 
 Verified against `hono.dev` Workers + Vite guides 2026-06-04. Two supported build paths:
-the modern **`@cloudflare/vite-plugin`** (what `sanders-king-heritage` already has installed)
+the modern **`@cloudflare/vite-plugin`** (what an existing project may already have installed)
 and the classic **`@hono/vite-build` + `@hono/vite-dev-server`**. Prefer the one already in the
 repo to minimize churn.
 
@@ -115,7 +115,7 @@ lands in the assets dir the Worker serves.
 
 ## Adding hono/jsx SSR to a repo that ALSO has a React client (verified 2026-06-28)
 
-Common when converting public pages of a React SPA to SSR (e.g. AIVA-Frontend: a
+Common when converting public pages of a React SPA to SSR (e.g. a
 `@vitejs/plugin-react` client in `src/react-app` + a Hono Worker in `src/worker`, built by ONE
 `vite.config.ts` with both `react()` and `@cloudflare/vite-plugin`). You must give the Worker
 `.tsx` files `jsxImportSource: hono/jsx` WITHOUT touching the React transform. Recipe:

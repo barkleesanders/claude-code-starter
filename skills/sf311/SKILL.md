@@ -16,7 +16,7 @@ description: |
   - Issue is on federal land (Presidio, Golden Gate) → Use National Park Service
   - Emergency situation → Call 911, not 311
   - Issue is outside San Francisco → Use that city's 311 or doge-records for general gov
-  - User wants FOIA/records request → Use doge-records skill instead
+  - User wants a public-records request → Use doge-records skill instead
 ---
 
 # DOGE Service: SF 311 Enforcement Division
@@ -39,7 +39,7 @@ description: |
 - Location is Presidio, Alcatraz, or federal land → National Park Service
 - It's an emergency → 911, not 311
 - Issue is in Oakland, Berkeley, other city → Wrong jurisdiction
-- User wants government records/FOIA → Use `doge-records` instead
+- User wants government records → Use `doge-records` instead
 
 ## Operational Directives (MANDATORY)
 
@@ -59,39 +59,39 @@ description: |
 
 ## Execution Methods
 
-### Method 1: improvebayarea.com API (Preferred)
-> **2026-06-04 migration:** the old `sf311-doge` worker was retired and SF311
-> submission consolidated onto **improvebayarea.com**, which files via the
+### Method 1: your SF311 submission API (Preferred)
+> **2026-06-04 migration:** the old `sf311-proxy` worker was retired and SF311
+> submission consolidated onto **your submission service** (`api.example.com`), which files via the
 > official SF311 Android-app GraphQL backend ("spotmobile") — cleaner protocol,
 > native photo upload, D1 archive, telemetry. The old `sf311` CLI is now a
-> deprecation shim that points here. **Use the `iba` CLI.**
+> deprecation shim that points here. **Use your `<sf311-cli>`.**
 
-**API Endpoint:** `https://improvebayarea.com`  (POST `/api/submit`, no auth needed — files anonymously)
+**API Endpoint:** `https://api.example.com`  (POST `/api/submit`, no auth needed — files anonymously)
 
-**CLI Tool:** `iba` (Python, `~/tools/iba/iba`, on PATH via `~/.local/bin/iba`).
+**CLI Tool:** `<sf311-cli>` (your own wrapper; not included).
 JSON-by-default output, pipeable.
 
 ```bash
 # File a request (request_type_id resolved from --category)
-iba submit --category graffiti \
-    --address "304 Shotwell St, San Francisco, CA 94110" \
-    --lat 37.76323549 --lng -122.41632213 \
+<sf311-cli> submit --category graffiti \
+    --address "<street-address>, San Francisco, CA" \
+    --lat 37.7749 --lng -122.4194 \
     --summary "Graffiti on utility pole - public right-of-way" \
     --description "Blight notice — ... Sec. 916/935/944/2306 ..."
-iba submit ... --dry-run          # preview payload, file nothing
-iba submit ... --photo-url <url>  # attach a hosted image
+<sf311-cli> submit ... --dry-run          # preview payload, file nothing
+<sf311-cli> submit ... --photo-url <url>  # attach a hosted image
 
 # Browse / lookup / health
-iba categories               # category -> request_type_id map (graffiti=924001)
-iba lookup <ref-or-uuid>     # resolve a submit ref to its 10-digit public caseid
-iba doctor                   # improvebayarea.com API health
+<sf311-cli> categories               # category -> request_type_id map (graffiti=924001)
+<sf311-cli> lookup <ref-or-uuid>     # resolve a submit ref to its 10-digit public caseid
+<sf311-cli> doctor                   # submission API health
 ```
 
-**Notes:** `--category` maps to SF `request_type_id` (run `iba categories`);
+**Notes:** `--category` maps to SF `request_type_id` (run `<sf311-cli> categories`);
 `graffiti`=924001, `graffiti_offensive`=924002. Submit returns a UUID ticket id;
-the public caseid (101004…) resolves async — poll `iba lookup <uuid>`. Photo AI
-classification is available server-side at improvebayarea.com `/api/analyze`
-(not yet wrapped by `iba`).
+the public caseid (1010xx…) resolves async — poll `<sf311-cli> lookup <uuid>`. Photo AI
+classification is available server-side at `/api/analyze`
+(not yet wrapped by the CLI).
 
 **Form Names:**
 | Category | Form Name |
@@ -140,7 +140,7 @@ Navigate the form with agent-browser.
 agent-browser open "<url>"
 agent-browser snapshot -i
 # Fill form fields using @refs
-agent-browser fill @e5 "1070 Bridgeview Way, San Francisco"
+agent-browser fill @e5 "<street-address>, San Francisco"
 agent-browser click @e7  # Next button
 ```
 
@@ -169,7 +169,7 @@ Service links are stored in `~/.claude/skills/sf311/links.json`.
 === DOGE Service: Enforcement Request Submitted ===
 
 Case Type: Abandoned Vehicle
-Location: 1234 Mission St, San Francisco, CA 94103
+Location: <street-address>, San Francisco, CA 94103
   (Northwest corner, 15ft from curb, in front of blue building)
 GPS: 37.7749, -122.4194
 
@@ -192,7 +192,7 @@ Evidence attached: 1 photo with metadata
 Photo: IMG_2847.jpg
 GPS Coordinates: 37.7749°N, 122.4194°W
 Timestamp: 2026-02-12 09:45:22 PST
-Address (resolved): 1234 Mission St, San Francisco, CA
+Address (resolved): <street-address>, San Francisco, CA
 
 Issue Detected: Vehicle - appears stationary >72h (dust accumulation, flat tire)
 DOGE Classification: ABANDONED VEHICLE (triggers immediate enforcement)
@@ -208,13 +208,13 @@ towing enforcement per SF Transportation Code §7.2.28."
 === DOGE Service: Jurisdiction Alert ===
 
 ⚠️ Location Analysis:
-Address: 103 Montgomery St (inside Presidio)
+Address: <street-address> (inside Presidio)
 Jurisdiction: FEDERAL (National Park Service)
 
 This is NOT SF 311 jurisdiction.
 
 Correct Contact:
-- National Park Service: (415) 561-4700
+- National Park Service: look up the current number on nps.gov
 - NPS Online: https://www.nps.gov/goga/contacts.htm
 
 SF 311 cannot act on federal land.
@@ -232,7 +232,7 @@ SF 311 cannot act on federal land.
 
 ## Related Skills
 
-- `doge-records` - FOIA/public records requests, general bureaucracy navigation
+- `doge-records` - public-records requests, general bureaucracy navigation
 - `agent-browser` - Browser automation for form submission
 - `image-ocr` - Extract text from photos if needed
 - `web_search` - Research municipal codes and regulations

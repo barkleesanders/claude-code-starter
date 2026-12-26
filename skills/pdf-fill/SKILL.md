@@ -143,7 +143,7 @@ If you don't have a value for a field:
 
 ```python
 doc = fitz.open(src)
-text_data = { 'Form 1001': 'C4752548', 'Form 1003': 'Example Nonprofit Inc.', ... }
+text_data = { 'Form 1001': 'C0000000', 'Form 1003': 'Example Nonprofit Inc.', ... }
 radio_targets = { 'Form 1021 RB': '1' }   # 'on_state' value of chosen radio
 
 for page in doc:
@@ -186,7 +186,7 @@ for i, page in enumerate(doc2):
 
 Then `Read(file_path='/tmp/filled-p1.png')` for each page. Confirm text is visible, checkboxes are checked, no overflow, no garbled glyphs.
 
-**Why this is mandatory**: `widget.update()` writes the value to the PDF's form dictionary BUT does not always regenerate the visible "appearance stream" on government XFA forms. The form data is there; the print rendering may not show it. This trap broke a VA disability filing in 2026-04 — only visual rendering catches it.
+**Why this is mandatory**: `widget.update()` writes the value to the PDF's form dictionary BUT does not always regenerate the visible "appearance stream" on government XFA forms. The form data is there; the print rendering may not show it. This trap broke a real government filing in 2026-04 — only visual rendering catches it.
 
 If the rendered PNG shows blank where a value should be:
 - Force appearance regeneration: set `w.field_value`, call `w.update()`, then explicitly call `w.button_states()` once to trigger the recompute, OR

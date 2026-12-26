@@ -11,7 +11,7 @@ that preserves the properties works.
 
 | Role | Example instantiation | Property that matters |
 | --- | --- | --- |
-| Orchestrator host | A small always-on cloud VM ("the Oracle" in some setups) | Coordinates everything; holds no build state |
+| Orchestrator host | A small always-on cloud VM ("the orchestrator host") | Coordinates everything; holds no build state |
 | Pooled model seats | Several model accounts/tokens behind one router | Rotation + failover; no single seat is a queue |
 | Ephemeral sandboxes | Daytona-style throwaway cloud sandboxes | Parallel, disposable, minutes to create |
 | Artifact repo | A branch-per-task git remote | Checkpoint/transport for work in progress |

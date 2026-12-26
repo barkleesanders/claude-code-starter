@@ -82,7 +82,7 @@ data: {"type":"error","message":"..."}       (only on a mid-stream failure)
    versioned with the code. Default for marketing/help sites.
 2. **The FAQ items themselves** + a few inlined doc pages (what `example/` does) — zero extra
    infra; fine when the site is small.
-3. **KV / D1 text** via `corpus: async () => load()` — for crawled corpora (improvecortland's
+3. **KV / D1 text** via `corpus: async () => load()` — for crawled corpora (for example, a civic site's
    `govsite` table) or content edited outside deploys.
 
 Budget: `maxCorpusChars` (default 24,000 ≈ 6k tokens). ⚠️ The Workers AI binding caps
@@ -90,17 +90,17 @@ llama-3.3-70b-instruct-fp8-fast at a **24,000-token** context (error 5021 measur
 2026-09-18; the model's native 128k is not what the binding allows) — corpora past ~90k chars
 fail with a 503. Overflow
 is logged as `faq.corpus.truncated`, never silent. For corpora beyond that, retrieve top-k
-docs per question (FTS5 as in improvecortland) and pass those as the corpus.
+docs per question (for example with FTS5) and pass those as the corpus.
 
 ## CSP
 
 Works under `default-src 'self'; script-src 'self'; connect-src 'self'` — verified by
-`fcdp console` with a positive control (an injected inline script was refused). No inline
+`<browser-cli> console` with a positive control (an injected inline script was refused). No inline
 handlers, no eval, same-origin fetch. Sites already on strict CSP need **nothing added**.
 
 ## Rate limiting and abuse
 
-- Wire the Cloudflare Rate Limiting binding (`[[ratelimits]]`, 16bedlimit uses
+- Wire the Cloudflare Rate Limiting binding (`[[ratelimits]]`, one production app uses
   `simple: { limit: 20, period: 60 }`) and pass it as `rateLimiter`; 429 + `retry-after: 60`.
 - Without it, a per-isolate bucket (10/min per IP) bounds a single burst only — it cannot see
   other isolates. Say so in the site's notes; do not call it a limit.
@@ -120,9 +120,9 @@ handlers, no eval, same-origin fetch. Sites already on strict CSP need **nothing
   carries the text in both `response` and `choices[0].delta.content`.
 - **gpt-oss-120b**: reasoning model — 105 `delta.reasoning` frames before 7 content frames for a
   five-word reply; needs `max_tokens ≥ 2048` or the answer comes back empty with no error
-  (improvecortland/src/chat.ts). Grounded answer took 4.9 s. The route never forwards reasoning.
+  (a production site's src/chat.ts). Grounded answer took 4.9 s. The route never forwards reasoning.
 - The route reads `response || delta.content` (`||`, not `??`: llama sends `response:""` beside
-  real content on early frames — 16bedlimit).
+  real content on early frames — one production app).
 
 ## Verification checklist (all done for `example/`, repeat per site)
 
@@ -137,8 +137,8 @@ handlers, no eval, same-origin fetch. Sites already on strict CSP need **nothing
       cover … your fallbackUrl" with no invented facts, form POST → `text/plain`
 - [ ] Abort: `SIGTERM` a mid-stream curl (not `SIGINT` — background jobs ignore it) → worker
       still 200, `faq.ask.abort` logged (requires `enable_request_signal`)
-- [ ] Browser (`~/tools/fcdp/fcdp`): island mounted, shimmer text + Stop visible after submit,
-      answer renders with real `<a>`, Stop keeps partial text, `fcdp console --secs 5` shows
+- [ ] Browser (`<browser-cli>`): island mounted, shimmer text + Stop visible after submit,
+      answer renders with real `<a>`, Stop keeps partial text, `<browser-cli> console --secs 5` shows
       0 CSP violations AND the inline-script positive control shows 1
 
 ## References

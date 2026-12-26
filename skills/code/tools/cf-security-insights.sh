@@ -93,14 +93,14 @@ while IFS=' ' read -r ZID NAME; do
   # ab/al columns are now REPORT-ONLY (never written).
   ab="report"; al="report"
   if [ $APPLY -eq 1 ]; then
-    # Per-zone mailbox: security@improvecortland.com on that zone, never a sibling.
+    # Per-zone mailbox: security@example.org on that zone, never a sibling.
     ZCONTACT="$CONTACT"
     [ -z "$ZCONTACT" ] && ZCONTACT="mailto:security@$NAME"
     # MERGE, never overwrite: a zone can advertise several mailboxes (example.org
-    # also carries security@car.example.org for the Worker on that subdomain, which
+    # also carries a second mailbox for the Worker on that subdomain, which
     # cannot serve its own security.txt because the zone-level one wins at the
-    # edge). Overwriting here erased it on 2026-09-18 — rediscovered by the
-    # tesla-fleet ship. Union the existing contact list with this zone's own
+    # edge). Overwriting here erased it on 2026-09-18 — rediscovered by a
+    # later ship. Union the existing contact list with this zone's own
     # mailbox; the PUT only happens when the union adds something.
     CONTACTS_JSON=$(cf "https://api.cloudflare.com/client/v4/zones/$ZID/security-center/securitytxt" \
       | python3 -c "

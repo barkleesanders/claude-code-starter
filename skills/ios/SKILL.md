@@ -24,7 +24,7 @@ ship/release/submit/TestFlight-a-build, invoke /ship.
 
 | App shape | How to tell | Playbook |
 |---|---|---|
-| **Capacitor web-wrap** (AIVA) | `capacitor.config.ts` + `ios/App/` in a web repo | Web code IS the app: edit web → `npm run build && npx cap sync ios` → run shell. Project doc: `<repo>/docs/mobile-ota.md` (AIVA: `~/AIVA-Frontend`). Plugin skills: `capacitor-core:*`, `capacitor-features:*`, `capacitor-ui:*`, `capacitor-quality:*` |
+| **Capacitor web-wrap** | `capacitor.config.ts` + `ios/App/` in a web repo | Web code IS the app: edit web → `npm run build && npx cap sync ios` → run shell. Project doc: `<repo>/docs/mobile-ota.md` (in the app repo). Plugin skills: `capacitor-core:*`, `capacitor-features:*`, `capacitor-ui:*`, `capacitor-quality:*` |
 | **Native Swift/SwiftUI** | `*.xcodeproj` with Swift sources | Dev loop below + `axiom:*` / `all-ios-skills:*` framework skills |
 | **Rust-core** | `Rust/` dir, UniFFI, `build_ios_rust.sh` | Rust gate (below) + rust-patterns memory |
 | **Expo/React Native** | `app.json` + expo deps | Expo path: `npx expo start` + Expo Go; EAS for builds |
@@ -55,7 +55,7 @@ itself is `/design` → `references/apple-hig.md` (Phase 0.5, BINDING here).
 ## Dev loop (xcodebuildmcp — preferred over raw xcodebuild)
 
 1. `session_show_defaults` once per session; set projectPath/scheme/simulatorId/
-   bundleId (AIVA: `ios/App/App.xcodeproj`, scheme `App`, `com.example.app`).
+   bundleId (for example: `ios/App/App.xcodeproj`, scheme `App`, `com.example.app`).
 2. `build_run_sim` — build+install+launch in one call; the returned runtime
    log captures the app/webview console — **read it instead of guessing**.
 3. Iterate: edit → (Capacitor: `npx vite build && npx cap sync ios`) →
@@ -94,7 +94,7 @@ itself is `/design` → `references/apple-hig.md` (Phase 0.5, BINDING here).
   injection** (`camera <bundle> --webcam|--file`), `ca-debug` overlays,
   `memory-warning`, `:3200` preview to tunnel to a reviewer. Both are
   SIMULATOR-ONLY — neither can reach the real iPhone. For the PHYSICAL phone use
-  `/controlphone` (`controlphone screenshot` via go-ios, `iphonectl-setup wda` then
+  your phone-control tool (screenshot via go-ios, set up WDA, then
   `tap/swipe/type`) — mobile-mcp's screenshot/tap time out on iOS 27. `devicectl` and
   xcodebuildmcp device tools also reach the real phone, so pass a sim UDID to those
   when you mean the simulator. Launch crash on iOS 27 only? Run
@@ -136,7 +136,7 @@ itself is `/design` → `references/apple-hig.md` (Phase 0.5, BINDING here).
 | Screenshots (generate/frame/upload) | `app-store-screenshots`, `asc-shots-pipeline` |
 | Keywords/title/listing optimization | `aso-audit`, `app-store-optimization` (all-ios-skills) |
 | Metadata sync / localization | `asc-metadata-sync`, `asc-localize-metadata` |
-| ASC CLI anything | `asc-cli-usage` (auth: key R7RQM8U3QY, issuer in ~/.asc/config.json) |
+| ASC CLI anything | `asc-cli-usage` (auth: key `<ASC_KEY_ID>`, issuer in ~/.asc/config.json) |
 
 ## Rust-core gate (before any release handoff)
 
@@ -146,7 +146,7 @@ test/bin targets (Goose 2026-06: 45 hidden warnings + a non-compiling test
 target). FFI boundary must `catch_unwind`. A tee'd pipeline's exit code is
 the tee — grep the log for `error[`/`FAILED`.
 
-## Hard-won traps (verified 2026-06-12, AIVA — generalize)
+## Hard-won traps (verified 2026-06-12 on a production app — generalize)
 
 1. **WKWebView clip bug**: composited `<img>` (filter/drop-shadow) escapes
    ancestor `border-radius`+`overflow:hidden`; computed styles look perfect,
@@ -162,7 +162,7 @@ the tee — grep the log for `error[`/`FAILED`.
    for platforms that EXIST (no `https://localhost` until Android ships).
 4. **Clerk social sign-in in a Capacitor webview — the ONLY working answer is
    clerk-js's WEB OAuth (`oauth_apple`), NOT native token (`oauth_token_apple`).**
-   (Proven 2026-06-13, improvebayarea, after a multi-hour dead end — read this
+   (Proven 2026-06-13, a production app, after a multi-hour dead end — read this
    before touching social login so you don't repeat it.)
    - **Native token sign-in via clerk-js is ARCHITECTURALLY IMPOSSIBLE in a
      webview. Do not attempt it.** `oauth_token_apple`/`google_one_tap` are
@@ -182,11 +182,11 @@ the tee — grep the log for `error[`/`FAILED`.
      in the shell and keep the whole round-trip in-webview via capacitor.config
      `allowNavigation: ['appleid.apple.com','idmsa.apple.com']`. Google web OAuth
      **is** blocked in webviews (`disallowed_useragent`) — hide it in-app
-     (`html[data-iba-native-shell] .cl-socialButtonsBlockButton__google{display:none!important}`)
+     (`html[data-native-shell] .cl-socialButtonsBlockButton__google{display:none!important}`)
      or send it to a system browser. For a **remote-URL** Capacitor app this is a
      pure web change (CSS un-hide + don't offer the native button) deployed via
      the Worker — NO `@capgo` plugin, NO `APPLE_ID_AUTH` capability, NO
-     entitlement, NO Info.plist, NO native build. (improvebayarea fix: commit
+     entitlement, NO Info.plist, NO native build. (a production app fix: commit
      `68a2994`, `src/ui.ts`.)
    - **⚠ CRITICAL — the web-Apple fix ONLY works on a REMOTE-URL shell. A
      BUNDLED shell (`webDir` + local bundle, origin `capacitor://localhost`)
@@ -197,16 +197,16 @@ the tee — grep the log for `error[`/`FAILED`.
      accept a `capacitor:` redirect for the web oauth flow. **FIX: convert the
      app to remote-URL** — `server.url = "https://<yoursite>"` in
      `capacitor.config.ts` so the webview origin IS the real https site (what
-     improvebayarea always was). Three coupled changes (do ALL THREE in one
+     a production app always was). Three coupled changes (do ALL THREE in one
      native build): (a) `server.url`; (b) **remove `CapacitorHttp`** — same-
      origin now, so fetch + the oauth navigation share ONE webview cookie jar
      (native transport splits the jar and re-breaks the post-oauth session
      read); (c) **`CapacitorUpdater.autoUpdate:false`** — a remote-URL app must
      never hot-swap a local bundle, which would clobber `server.url` and revert
      the origin. Consequence: every Worker deploy IS the app instantly (Capgo
-     OTA retires); add a small offline fallback if you need one. AIVA proof:
+     OTA retires); add a small offline fallback if you need one. Proof:
      bundled build #6 → `invalid_url_scheme` on device; remote-URL build #7 →
-     Apple sign-in works (commit `cb2444a`, `~/AIVA-Frontend/capacitor.config.ts`).
+     Apple sign-in works (commit `cb2444a`, `~/your-app-frontend/capacitor.config.ts`).
      The earlier "B1 web-class, zero new build" applies to apps ALREADY on
      remote-URL; a bundled app needs this native conversion first.
    - **If you truly need a native-feel sheet** (not the in-webview page): the
@@ -254,7 +254,7 @@ the tee — grep the log for `error[`/`FAILED`.
    `com.apple.developer.associated-domains = ["webcredentials:<domain>"]` to the
    app entitlements + enable the **Associated Domains** capability on the bundle id
    (`asc bundle-ids capabilities …`, regenerates the provisioning profile) + a new
-   build. NATIVE-class. Reference: improvebayarea `dadfdf3` (AASA 404 + no
+   build. NATIVE-class. Reference: a production app `dadfdf3` (AASA 404 + no
    entitlement → passkeys dead). The cross-file App-ID drift test
    (`src/aasa_passkey.test.ts`) locks AASA↔signing-identity so it can't silently
    re-break.

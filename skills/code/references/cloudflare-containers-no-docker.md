@@ -7,7 +7,7 @@ Sandbox SDK) from a Mac that has **no Docker/Colima** — only `apple/container`
 `docker` binary (`--path-to-docker` default `"docker"`), so the happy path needs
 Docker. This is the verified Docker-free path.
 
-**Proven end-to-end 2026-06-28** building `claude-worker` (ttyd + Claude Code in a
+**Proven end-to-end 2026-06-28** building `my-agent-worker` (ttyd + Claude Code in a
 CF Container, Access-gated). Every step below has real evidence.
 
 ## The recipe
@@ -120,4 +120,4 @@ MUST run as non-root:
 | crane/push: `401` on manifest HEAD | credential is **push-only** | mint `--push --pull` |
 | `npx wrangler` prints socket-wrapper help | `socket` npm wrapper hijacks npx | call `./node_modules/.bin/wrangler` |
 
-Reference build: `~/claude-worker` (repo `<you>/claude-worker`), 2026-06-28.
+Reference build: `~/my-agent-worker` (repo `<you>/my-agent-worker`), 2026-06-28.

@@ -73,15 +73,15 @@ curl -sI "$OG_URL" | rg -i '^(HTTP|content-type)'
 - If the image URL is relative, 404s, or does not return `image/*`: **BLOCK**.
 - If `twitter:*` uses `property=` instead of `name=`: WARN and fix before reporting success.
 
-**improvebayarea.com — city-count surfaces (EVERY ship of this repo):**
-The OG JPEG is a static `public/og.jpg` rebuilt by `scripts/build-og.sh`. HTML tags interpolate `cityNames().length`; the pixels do not. After adding a city, if the script is not re-run, Slack/Messages still show the old count (2026-08-23: tags said 25, JPEG still said 21).
+**Count-bearing share images (EVERY ship of a repo whose OG image shows a number):**
+The OG JPEG is a static `public/og.jpg` rebuilt by `scripts/build-og.sh`. HTML tags interpolate the item count; the pixels do not. After adding an item, if the script is not re-run, Slack/Messages still show the old count (2026-08-23: tags said 25, JPEG still said 21).
 
 BLOCK unless:
 ```bash
-cd <improvebayarea-repo>
-timeout 120 ./node_modules/.bin/vitest run src/ui_cities.test.ts src/cities.test.ts
+cd <your-repo>
+timeout 120 ./node_modules/.bin/vitest run src/ui_items.test.ts src/items.test.ts
 ```
-That suite (a) asserts every city name appears in homepage HTML, (b) OCRs `public/og.jpg` and requires `One tap. N cities.` to equal `CITIES.length`, (c) requires `og.jpg?v=${OG_IMAGE_VERSION}` on homepage + trust pages.
+That suite (a) asserts every item name appears in homepage HTML, (b) OCRs `public/og.jpg` and requires `N items` to equal `ITEMS.length`, (c) requires `og.jpg?v=${OG_IMAGE_VERSION}` on homepage + trust pages.
 
 If OCR reports a different N: run `bash scripts/build-og.sh`, bump `OG_IMAGE_VERSION` in `src/brand.ts` to today (`YYYY-MM-DD`), commit all of `public/og.{jpg,png,webp}`. Do not ship a cache-buster bump without new pixels, or crawlers keep the old 21.
 
@@ -123,7 +123,7 @@ if [ -n "$MISSING" ]; then
   echo "$MISSING"
 fi
 ```
-- If any `c.header("Set-Cookie", ...)` lacks `{append: true}`: **BLOCK** — outer middleware will silently overwrite inner cookies (real bug 2026-05-05: aiva_visit clobbered by aiva_cf for ~3h)
+- If any `c.header("Set-Cookie", ...)` lacks `{append: true}`: **BLOCK** — outer middleware will silently overwrite inner cookies (real bug 2026-05-05: app_visit clobbered by app_cf for ~3h)
 - After deploy: `curl -sI -H "Accept: text/html" -A "Mozilla/5.0 Chrome/147" "$DEPLOY_URL/?cb=$(openssl rand -hex 4)" | grep -i set-cookie` — verify ALL expected cookies present (not just one)
 
 **3. SPA Fallback Awareness**:

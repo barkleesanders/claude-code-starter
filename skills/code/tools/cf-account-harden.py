@@ -28,8 +28,7 @@ ZONE_FILTER = os.environ.get('ZONE', '')   # optional: restrict to one zone name
 INCLUDE_MAIL = os.environ.get('INCLUDE_MAIL', '0') == '1'  # gate the mail-touching fixes (parked, dmarc)
 
 FREE_WAF_RULESET = "77454fe2d30c4220b5701f6fdfb893ba"  # Cloudflare Managed Free Ruleset (verified 2026-07-07)
-PARKED = ["parked-example.com","example.com","hospitalledger.com",
-          "treasureislandsfpoweroutages.com","operationepicfuryveterans.com"]
+PARKED = ["parked-example.com", "parked-example.net"]  # replace with your own parked domains
 # CAA: CF Universal SSL CAs + reporting. Over-permissive on CA choice = never breaks renewal, still blocks rogue CAs.
 CAA_ISSUERS = ["letsencrypt.org","pki.goog","ssl.com","sectigo.com","digicert.com"]
 IODEF = "mailto:you@example.com"

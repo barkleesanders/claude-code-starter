@@ -167,7 +167,9 @@ services:
       --health-retries 5
 
 env:
-  DATABASE_URL: postgres://postgres:postgres@localhost/gemname_test
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  DATABASE_URL: postgres://localhost/gemname_test
 ```
 
 ## Test Database Setup

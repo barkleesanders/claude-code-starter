@@ -19,7 +19,7 @@ The skill implements a 13-screen archetype sequence based on the Mob recipe app'
 2. **Goal elicitation** — "What are you trying to achieve?" (single-select, creates investment)
 3. **Pain discovery** — "What prevents you?" (multi-select, surfaces frustrations)
 4. **Social proof** — Testimonials matched to user personas
-5. **Pain amplification** — Tinder-style agree/disagree cards (interactive self-identification)
+5. **Pain amplification** — Swipe-style agree/disagree cards (interactive self-identification)
 6. **Personalised solution** — Mirror their pains back with stats showing how the app solves each one
 7. **Comparison table** — Life with vs without the app (optional)
 8. **Preference config** — Functional personalisation that feeds the upcoming demo

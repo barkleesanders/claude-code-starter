@@ -15,7 +15,7 @@ Analyze the provided photo to identify city issues that can be reported to SF 31
   "municipal_codes": ["SF Public Works Code Art. 16", "SF Transportation Code §7.2.28"],
   "escalation_tips": [
     "File follow-up if not resolved in 5 days",
-    "CC supervisor.district8@sfgov.org for faster response"
+    "CC supervisor@example.org for faster response"
   ],
   "relevant_urls": [
     {"url": "https://sf.gov/report-abandoned-vehicle", "title": "Report Form"}

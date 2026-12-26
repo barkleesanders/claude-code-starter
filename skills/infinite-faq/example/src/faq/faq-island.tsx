@@ -24,7 +24,7 @@ import { render } from 'hono/jsx/dom';
 /**
  * ceiling: the reference client (references/foglamp-AskFoggy.pretty.js, `maxLength: 600`) —
  *   the wire has no lower platform cap; the server enforces the same bound in faq-route.ts.
- * corpus: real civic questions run well under 100 chars (improvecortland/src/chat.ts, measured
+ * corpus: real civic questions run well under 100 chars (a production site's src/chat.ts, measured
  *   2026-08-31); 600 refuses none of them and still fences off pasted documents.
  */
 const MAX_QUESTION_CHARS = 600;

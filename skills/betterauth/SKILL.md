@@ -2,7 +2,7 @@
 name: betterauth
 description: >-
   Stand up, migrate to, or debug Better Auth on Cloudflare Workers + D1 — the auth
-  stack behind improvebayarea.com and example.com. Use when building auth into a
+  stack behind site-a.example.com and example.com. Use when building auth into a
   NEW site from scratch (ordered greenfield path + the verified core D1 schema), when
   adding auth to an existing Worker, migrating off a hosted provider, wiring
   Google/Apple social sign-in, adding
@@ -49,9 +49,9 @@ README for the mutation contract, transition behavior, and scope limitations.
 
 Verified 2026-08-05.
 
-| | improvebayarea.com | example.com |
+| | site-a.example.com | example.com |
 |---|---|---|
-| Repo | `~/tools/improvebayarea` | `~/AIVA-Frontend` |
+| Repo | `~/projects/site-a` | `~/projects/site-b` |
 | Auth file | `src/auth.ts` | `src/worker/auth.ts` |
 | Shape | Hono SSR, inline client JS in `src/ui.ts` | React SPA + Hono SSR |
 | **Installed** better-auth | **1.6.26** | **1.6.25** |
@@ -60,8 +60,8 @@ Verified 2026-08-05.
 | Native audience fix | Google + Apple (Trap 1) | Apple present; **Google still absent** — no iOS OAuth client exists yet |
 
 ⚠️ **Identical `^1.6.25` ranges, different installed versions.** Adding
-`@better-auth/passkey@^1.6.26` to IBA let npm re-resolve the caret and float core
-to 1.6.26; AIVA never re-installed and sits at 1.6.25. `package.json` therefore
+`@better-auth/passkey@^1.6.26` to site A let npm re-resolve the caret and float core
+to 1.6.26; site B never re-installed and sits at 1.6.25. `package.json` therefore
 **cannot** tell you what is running — the plugin schema you transcribe a migration
 from (Trap 8) is the *installed* one. Always read `node_modules`.
 
@@ -132,7 +132,7 @@ to the RP id).
 > ```
 
 
-better-auth needs four tables before any plugin. This is improvebayarea's applied
+better-auth needs four tables before any plugin. This is site A's applied
 migration, confirmed live on 2026-08-05 via
 `wrangler d1 execute <db> --remote --command 'PRAGMA table_info("user")'`:
 
@@ -280,7 +280,7 @@ true/false) — **never return the surrounding text**, "scrubbed" or otherwise.
 
 ### 2. Apple — a Services ID plus a JWT you mint yourself
 
-`APPLE_CLIENT_ID` is the **Services ID** (e.g. `com.improvebayarea.signin`), *not*
+`APPLE_CLIENT_ID` is the **Services ID** (e.g. `com.example.sitea.signin`), *not*
 the app bundle id. `APPLE_APP_BUNDLE_ID` is separately needed for the native
 audience (Trap 1).
 
@@ -334,22 +334,22 @@ in your logs explaining why. Allow the directory through explicitly:
 ```ts
 if (path.startsWith('/.well-known/')) return next();   // BEFORE the session check
 ```
-Proof it worked, on imessage-bridge: that path went **302 → 404** after the fix
+Proof it worked, on another Worker: that path went **302 → 404** after the fix
 (404 = reaching the asset layer, file not installed yet). Same allowance covers
 `security.txt` and ACME challenges. Safe to expose — the directory only ever holds
 values that are public by design.
 
 ⚠️ **A SIWA `.p8` is a TEAM-level key.** One key signs JWTs for *any* Services ID
-in that team, so an existing key (e.g. `~/.asc/keys/AuthKey_Z5JJTW7C94-siwa-improvebayarea.p8`,
-team `2KJ8W6N44B`) is reusable for a new site — a new Apple Developer account or key
+in that team, so an existing key (e.g. `~/.asc/keys/AuthKey_<KEY_ID>-siwa-site-a.p8`,
+team `<TEAMID>`) is reusable for a new site — a new Apple Developer account or key
 is NOT required. The Services ID goes in the JWT's `sub`; the key only signs.
 
 ### 3. Register every expiring secret for rotation — MANDATORY
 
 Apple gives **no warning** and the failure is opaque: sign-in simply stops, site-wide
 *and* in the app. Add an entry to `~/tools/secret-expiry/secrets.json` with `name`,
-`expires`, `owner`, `impact`, and a copy-pasteable `renew` command, then **scp it to
-the mac-mini** — the mini is the cron host, so an entry only on the laptop never
+`expires`, `owner`, `impact`, and a copy-pasteable `renew` command, then **copy it to
+the cron host** — that host runs the alerts, so an entry only on the laptop never
 alerts. Both sites are already registered; copy an existing entry's shape.
 
 Derive `expires` from the **earlier** plausible mint date, so the alert fires early
@@ -476,7 +476,7 @@ google: {
 ```
 `import { verifyGoogleIdToken } from "better-auth/social-providers"`.
 
-**Two failure modes this exact trap produced on improvebayarea (fixed `e4a486f`):**
+**Two failure modes this exact trap produced on site A (fixed `e4a486f`):**
 
 1. **An OPTIONAL env var made a REQUIRED audience vanish.** The provider spread
    `appBundleIdentifier` conditionally on `env.APPLE_APP_BUNDLE_ID` — a var never
@@ -486,7 +486,7 @@ google: {
    constant, not a secret.** `wrangler secret list` is what proves an env-gated
    config is actually live; the source alone cannot.
 2. **Apple can be LIVE-broken while Google is only latent.** Capability gating is
-   per-provider: on IBA `nativeSocialAvailable('google')` checks a shell UA token,
+   per-provider: on site A `nativeSocialAvailable('google')` checks a shell UA token,
    but `nativeSocialAvailable('apple')` is just `Boolean(AUTH_SOCIAL.apple)`
    (`src/ui.ts:1919`) — so Apple takes the native id-token path in *every* in-app
    webview, unconditionally. **Check each provider's gate separately; do not
@@ -589,7 +589,7 @@ Sites that hide social buttons inside webviews often do it in **CSS**:
 ```css
 html[data-native-shell] #btn-social-google { display: none !important; }
 ```
-That beats any JS capability check. On improvebayarea the JS gate returned `true`,
+That beats any JS capability check. On site A the JS gate returned `true`,
 every condition passed, and the button still did not render — `display:none
 !important` won, and a test asserted the unconditional rule, locking the bug in.
 
@@ -644,7 +644,7 @@ for anything else send a reset email rather than writing a credential that can n
 match — that failure surfaces as a generic "invalid password" with nothing in the logs.
 
 **A provider migration silently drops credential types while leaving their
-infrastructure standing.** On IBA the Clerk-era AASA + Associated-Domains
+infrastructure standing.** On site A the Clerk-era AASA + Associated-Domains
 entitlement for passkeys (`dadfdf3`) survived the cutover; the *credentials* did
 not — `2ba98c0` carried `bearer`/`magicLink`/`emailOTP` and nothing else. The
 honest short-term fix then *hid* the gap: `b96dd0f` rewrote the privacy page to
@@ -707,10 +707,10 @@ So the check becomes "does the origin match the origin the caller sent" — whic
 not a check. Pin it to a literal allowlist:
 
 ```ts
-export const PASSKEY_RP_ID  = "improvebayarea.com";
+export const PASSKEY_RP_ID  = "site-a.example.com";
 export const PASSKEY_ORIGINS = [
-  "https://improvebayarea.com",
-  "https://www.improvebayarea.com",   // registrable suffix matches the RP id
+  "https://site-a.example.com",
+  "https://www.site-a.example.com",   // registrable suffix matches the RP id
 ] as const;
 
 passkey({ rpID: PASSKEY_RP_ID, rpName: APP_DISPLAY_NAME, origin: [...PASSKEY_ORIGINS] }),
@@ -736,7 +736,7 @@ immediate curl).
 
 🛑 **The probe's HTTP method is PER-ROUTE — a GET-only sweep reports working plugins
 as missing.** Corrected 2026-08-05 after this exact false negative: `GET
-/two-factor/enable` returns **404**, `POST` returns **401**. Three live plugins on IBA
+/two-factor/enable` returns **404**, `POST` returns **401**. Three live plugins on site A
 read as "not loaded" under a GET-only probe. Use the method the route actually
 declares (`betterauth health` encodes the per-route table), and treat a 404 from the
 wrong verb as *no information*, not evidence of absence.
@@ -793,14 +793,14 @@ everything after it). Everything above it is `IF NOT EXISTS`, so a first run has
 already created every table and index before this can fail.
 
 **Tests must read `migrations/` — never a hand-copied `CREATE TABLE`.** A second
-source of truth in the test file had already drifted a column on IBA, which is how
+source of truth in the test file had already drifted a column on site A, which is how
 this change first surfaced as `table user has no column named twoFactorEnabled`.
 
 ---
 
 ## Trap 12 — "single-tenant" is a comment, not a control: `enabled: true` ships an OPEN SIGNUP route, and authenticating is not authorizing
 
-**Found 2026-08-30 building `agentprofile`. It was a HIGH-severity unauthenticated
+**Found 2026-08-30 building a single-tenant credential service. It was a HIGH-severity unauthenticated
 full-owner compromise, and the code carried a comment asserting the opposite.**
 
 Two independent halves. Either one alone is the whole vulnerability.
@@ -906,7 +906,7 @@ without an archive, and that was wrong:
 ```bash
 asc capabilities --bundle-id com.<app>   # ASSOCIATED_DOMAINS / APPLE_ID_AUTH, ~2s
 ```
-Verified live: both `com.improvebayarea.app` and `com.example.app` report
+Verified live: both `com.example.sitea.app` and `com.example.app` report
 `ASSOCIATED_DOMAINS` + `APPLE_ID_AUTH` enabled. What genuinely has **no** API is the
 Services ID's **Return URLs** (Sign in with Apple config) and Google's OAuth **client
 secrets** — those two, and only those, need the browser recipes in `betterauth portal`.
@@ -981,11 +981,11 @@ this reason).
 determine**. 3 is the important one — a check that could not run must never read as
 clean. Config lives in `sites.json`; a third site is one entry, not a code change.
 
-Weekly Hermes cron on the mac-mini (`4e8f2ca8fbca`, Mon 09:00) alerts **only on
-change**. It must live on the mini — a job registered only on the laptop never fires.
+A weekly cron on an always-on host alerts **only on
+change**. It must live on the always-on host — a job registered only on a laptop never fires.
 
 ⚠️ **`wrangler secret list` without `--name` is host-dependent.** Same repo, same
-commit, same account: 12 secrets on the laptop, `[]` **with exit 0** on the mini. That
+commit, same account: 12 secrets on the laptop, `[]` **with exit 0** on the other host. That
 silently produces confident false "secret not set" findings. Always pass `--name`, and
 sanity-gate it: zero secrets while `/api/auth/ok` returns 200 is impossible → report
 indeterminate, not a finding.
@@ -1012,7 +1012,7 @@ Read `node_modules/better-auth/package.json` by path.
 ⚠️ **On an SPA-shaped site, HTTP 200 does NOT prove a path exists — and that can
 invalidate a "is it deployed?" check.** Measured 2026-08-05, same account, two shapes:
 
-| Request | example.com (SPA + assets fallback) | improvebayarea.com (Hono SSR, no fallback) |
+| Request | example.com (SPA + assets fallback) | site-a.example.com (Hono SSR, no fallback) |
 |---|---|---|
 | `/definitely-not-a-real-path-xyz123` | **200 `text/html`** | 404 `text/plain` |
 | `/openapi/admin.json` (repo-only file) | **200 `text/html`** | 404 `text/plain` |

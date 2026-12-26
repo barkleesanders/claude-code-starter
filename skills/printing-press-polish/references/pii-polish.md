@@ -41,9 +41,9 @@ For each pending finding, read 1-2 lines on either side of the match and pick on
 | Outcome | When | What to do |
 |---|---|---|
 | **Fix in source** | Real customer value (captured order, sniff response, etc.) | Replace with the non-matching placeholder from the table below |
-| `category: api_provider_data` | Vendor's published example (Stripe docs use `4242`, support@vendor.com, etc.) | Cite vendor docs URL or captured field name in `evidence_context` |
+| `category: api_provider_data` | Vendor's published example (Stripe docs use `4242`, support@example.com, etc.) | Cite vendor docs URL or captured field name in `evidence_context` |
 | `category: documentation_example` | Example value in README/SKILL prose teaching how a field works | Quote the documentation context |
-| `category: synthetic_placeholder` | Already a standards-reserved synthetic (`user@example.com`, `+1-555-01xx`, `90210-1234`, `1 EXAMPLE WAY`) | Name the convention in `evidence_context` |
+| `category: synthetic_placeholder` | Already a standards-reserved synthetic (`user@example.com`, `+1-555-01xx`, `90210-1234`, `EXAMPLE STREET ADDRESS`) | Name the convention in `evidence_context` |
 | `category: other` | Non-PII shape that matched (request ID, batch ID, version range hitting ZIP regex) | Required `note` names what the value actually is |
 
 ### Replacement placeholders
@@ -58,7 +58,7 @@ Use these to avoid re-flagging on the next audit:
 | `zip-plus-4` | `PII_ZIP_EXAMPLE` |
 | `postal-address` | `PII_ADDRESS_EXAMPLE` |
 
-When a downstream consumer (parser, schema validator) needs a valid-shape value, use the standards-reserved synthetics — `user@example.com`, `+1-555-0100`, `90210-1234`, `1 EXAMPLE WAY` — and accept the first audit finding as `synthetic_placeholder`. Subsequent audits preserve the accept.
+When a downstream consumer (parser, schema validator) needs a valid-shape value, use the standards-reserved synthetics — `user@example.com`, `+1-555-0100`, `90210-1234`, `EXAMPLE STREET ADDRESS` — and accept the first audit finding as `synthetic_placeholder`. Subsequent audits preserve the accept.
 
 ### Detector-specific notes
 

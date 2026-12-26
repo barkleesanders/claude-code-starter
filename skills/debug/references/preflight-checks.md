@@ -1,22 +1,20 @@
 # Pre-Flight Checks (MANDATORY)
 
-## Pre-1: Live Site fcdp Warmup (for web projects with a production URL)
+## Pre-1: Live Site Browser Warmup (for web projects with a production URL)
 
-Before investigating bugs or verifying fixes on deployed sites, warm up `fcdp` so you can take screenshots and inspect the live page — it drives the user's REAL Default-profile Chrome directly, no clone, no re-login:
+Before investigating bugs or verifying fixes on deployed sites, warm up `<browser-cli>` so you can take screenshots and inspect the live page — it drives the user's REAL Default-profile Chrome directly, no clone, no re-login:
 
 ```bash
-FCDP=~/tools/fcdp/fcdp
-
 # Find the production tab (adjust URL for the project)
-TARGET=$($FCDP tabs 2>/dev/null | grep "aiva-m9t.pages.dev\|example.com" | awk '{print $1}' | head -1)
+TARGET=$(<browser-cli> tabs 2>/dev/null | grep "your-app.pages.dev\|example.com" | awk '{print $1}' | head -1)
 
 # If found, pre-warm by reading it once
 if [ -n "$TARGET" ]; then
-  $FCDP read "$TARGET" > /dev/null 2>&1 && echo "[fcdp] tab warm for $TARGET"
+  <browser-cli> read "$TARGET" > /dev/null 2>&1 && echo "[browser] tab warm for $TARGET"
 fi
 ```
 
-Then use `$FCDP shot [tab] [file.png]` to screenshot, `$FCDP read [tab]` for the interactive-element outline, `$FCDP js [tab] "..."` to run JS — bridge down? `launchctl kickstart -k gui/$(id -u)/com.barklee.fcdp-bridge`.
+Then use `<browser-cli> shot [tab] [file.png]` to screenshot, `<browser-cli> read [tab]` for the interactive-element outline, `<browser-cli> js [tab] "..."` to run JS. If the bridge is down, restart its background service.
 
 ## Pre-2: Full Codebase Audit (MANDATORY FOR ALL CHANGES)
 

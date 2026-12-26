@@ -244,7 +244,7 @@ agent-browser close 2>&1
 # Start a new headless daemon with the saved auth state
 agent-browser --state "$SESSION_STATE_FILE" open <url>
 ```
-If auto-connect fails (no debug port), explain: "fcdp's bridge isn't answering. Run `launchctl kickstart -k gui/$(id -u)/com.barklee.fcdp-bridge` (one-time: load ~/tools/fcdp/extension via chrome://extensions), or pick option 2."
+If auto-connect fails (no debug port), explain: "your browser CLI's bridge isn't answering. Run `launchctl kickstart -k gui/$(id -u)/com.example.browser-bridge` (one-time: load your CLI's extension via chrome://extensions), or pick option 2."
 
 For option 1 after cookies are saved and Chrome is quit:
 ```bash
