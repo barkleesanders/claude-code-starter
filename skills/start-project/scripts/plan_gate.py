@@ -24,16 +24,18 @@ APPISH = r"(?:app|application|website|web ?app|mobile app|saas|extension|game)"
 # users create a new project" and "add a button to start a new project" stay ordinary work.
 LEAD = (r"(?:^[\s#>*\-\d.)]*|[,:]\s*|\b(?:and|then|please|let'?s|can you|could you|we(?:'ll| will| need to| should)?|"
         r"i want (?:you )?to|help me|goal:)\s+)")
-TAIL = r"(?![\w-])(?![ -]+(?:icon|version|store|page wizard|wizard|section|link|button|release|record|entry|screen|tab)\b)"
+TAIL = r"(?![\w-])(?![ -]+(?:icon|version|store|page wizard|wizard|section|link|button|release|record|entry|screen|tab|password|secret|token|key|id|certificate)\b)"
 NEW_RE = re.compile(
     rf"{LEAD}(?P<verb>{VERB})\s+(?:me\s+)?(?:(?:a|an)\s+(?:brand[- ])?new|brand[- ]new|new)\s+(?:[\w.-]+\s){{0,3}}?(?P<noun>{NOUN}){TAIL}"
     rf"|{LEAD}(?P<verb2>{VERB})\s+me\s+(?:a|an)\s+(?:[\w.-]+\s){{0,3}}?(?:{NOUN}|tool|site|bot){TAIL}"
     rf"|{LEAD}(?P<verb3>{VERB})\s+(?:a|an)\s+(?:[\w.-]+\s){{0,2}}?{APPISH}{TAIL}(?=[^.]*?(?:\bfrom scratch\b|\bthat (?:tracks|lets|helps|manages)\b|\bfor (?:tracking|managing)\b))"
     rf"|\bwe need a new (?:{APPISH}){TAIL}"
-    rf"|\b(?:needs|would like|i'?d like|i want|we want)\s+(?:a|an)\s+(?:[\w-]+\s){{0,4}}?(?:app|website|web app|site){TAIL}"
+    rf"|\b(?:needs|would like|i'?d like|i want|we want(?=\s+(?:a|an)\s+(?:brand[- ])?new\b))\s+(?:a|an)\s+(?:(?!(?:fix|bug|change|in|on|to|the|for|of|from|with)\b)[\w-]+\s){{0,4}}?(?:app|website|web app|site){TAIL}"
     rf"|{LEAD}(?:set up|build|make|create)\s+(?:a|an)\s+(?:website|web app|mobile app|app)\s+for\b"
     r"|\bgreenfield\b(?![- ]+(?:vs|or)\b)(?!\s+(?-i:[A-Z]))", re.I)
 NEGATION_RE = re.compile(r"\b(?:no|not|never|don'?t|do not|without|instead of|rather than|avoid)\b(?:\s+[\w-]+){0,2}\s*$", re.I)
+# A sentence that opens as repair work is not a new project ("Fix the bug: create a new project fails").
+REPAIR_RE = re.compile(r"^[\s#>*\-\d.)]*(?:fix|debug|repair|troubleshoot)\b", re.I)
 DECL_RE = re.compile(r"^\s*(?:[-*]\s*)?New-Project:\s*(\S.*)$", re.I | re.M)
 TITLE_RE = re.compile(r"^[\s#>*_-]*new (?:project|app)\**\s*:\s*\S.*$", re.I | re.M)
 PLACEHOLDER_RE = re.compile(r"\(?\s*(?:tbd|todo|fixme|later|n/?a|none|unknown|pending|soon|fill[ -]in|xxx|not (?:yet|run|tested|measured)|"
@@ -57,6 +59,8 @@ def is_new_project(text: str) -> str:
         return m.group(0).strip()[:200]
     for line in text.splitlines():
         for sentence in re.split(r"(?<=[.;!?])\s+", line):
+            if REPAIR_RE.match(sentence):
+                continue
             for hit in NEW_RE.finditer(sentence):
                 verb = next((g for g in ("verb", "verb2", "verb3") if hit.group(g)), None)
                 before = sentence[: hit.start(verb) if verb else hit.start()]
@@ -274,9 +278,11 @@ def self_test() -> int:
     for text in ("Fix the crash when users create a new project in the dashboard", "Add a button to start a new project",
                  "Make the new app icon larger", "Launch the new app version to TestFlight",
                  "Create a new project in Asana", "Fix the greenfield-vs-brownfield toggle",
-                 "Review the Greenfield Park parcel records", "### Fix new project wizard"):
+                 "Review the Greenfield Park parcel records", "### Fix new project wizard",
+                 "Fix the bug: create a new project fails with 500", "The client needs a fix in the app",
+                 "We want a faster website", "Set up a new app secret in CI", "Create a new app password for SMTP"):
         expect(f"ignore {text!r}", not is_new_project(text))
-    for text in ("Build a new app for tenants.", "Greenfield rewrite of intake.", "New-Project: ledger",
+    for text in ("We want a new website.", "Fix the intake notes. Then build a new app.", "Build a new app for tenants.", "Greenfield rewrite of intake.", "New-Project: ledger",
                  "Please create a brand new website for the clinic.", "# New project: billing"):
         expect(f"detect {text!r}", bool(is_new_project(text)))
     for text in ("Fix the login bug.", "Do not rebuild this from scratch.", "Never create a new project for this.",
