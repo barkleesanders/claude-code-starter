@@ -15,6 +15,10 @@ model: inherit
 
 # /debug - Debugging Quick Reference
 
+## Plan check: no plan, no rebuild
+
+A fix that turns into a new project (a rewrite, a new app or service) stops here and goes to the `start-project` skill. In a project that has `PLAN.md`, read its gates and blind spots before the first hypothesis, and after the fix add the failure as a `Gate:` (with the sabotage that reproduces it) or a blind-spot row, then re-run `python3 -I -B ~/.claude/skills/start-project/scripts/plan_gate.py check PLAN.md`.
+
 ## Client lifecycle enforcement (mandatory)
 
 For asynchronous report/draft editing, AI category changes, photos, resubmission,

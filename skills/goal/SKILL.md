@@ -16,6 +16,10 @@ description: >-
 
 Ported from OpenAI Codex CLI's built-in `/goal` slash command. The steering prompt text is reproduced verbatim from the Codex binary so the model gets the exact OpenAI-authored anti-completion-bias instructions, not a paraphrase.
 
+## New projects: no plan, no goal
+
+A new project (greenfield, "build a new app/site/product", or a `New-Project:` line) starts with the `start-project` skill. `goal set` refuses such an objective (exit 3) unless the directory holds a passing `PLAN.md`, the objective names one with a `Plan:` line, or it says `Project-Phase: plan` (the goal is to write the plan). Decompose from the plan: each success measure and gate is a deliverable. Proof: `bash scripts/plan-gate.test.sh`.
+
 ## What a goal does
 
 When a goal is set for the current directory:

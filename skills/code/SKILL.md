@@ -18,6 +18,10 @@ model: inherit
 
 # /code - Engineering Agent
 
+## New project: no plan, no build
+
+Building something new (greenfield, new app/site/product, or nothing built yet) starts with the `start-project` skill. Before the first source file run `python3 -I -B ~/.claude/skills/start-project/scripts/plan_gate.py check PLAN.md`; a non-zero exit means write or fix the plan, not code. Build each `Gate:` before the feature it guards. A change to an existing project skips this.
+
 ## Whole-site visual consistency and content duplication (mandatory)
 
 For UI changes, read [Whole-site UI review](../shared/ui-content-duplication.md).

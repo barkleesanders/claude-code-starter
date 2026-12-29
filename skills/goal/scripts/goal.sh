@@ -464,6 +464,18 @@ cmd_set() {
   fi
   # `set` always operates on the exact cwd, not an ancestor's goal, so
   # subdirectories can legitimately have their own.
+  # New-project plan gate (start-project skill): no plan, no new project.
+  local plan_gate; plan_gate="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/start-project/scripts/plan_gate.py"
+  if [ -f "$plan_gate" ]; then
+    local plan_rc=0
+    python3 -I -B "$plan_gate" objective "$*" --root "$(resolved_cwd)" >&2 || plan_rc=$?
+    if [ "$plan_rc" -ne 0 ]; then
+      echo "NOT SET: new-project plan gate (rc=$plan_rc). Run /start-project, or add 'Project-Phase: plan' to set the planning goal itself." >&2
+      exit 3
+    fi
+  else
+    echo "goal set: WARNING plan gate not installed ($plan_gate); install the start-project skill next to goal." >&2
+  fi
   local stacked_note=""
   if [ -f "$(state_file exact)" ]; then
     local cur_status cur_obj

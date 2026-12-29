@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "skill_count": 118,
+  "skill_count": 119,
   "agent_count": 35,
   "command_count": 21,
-  "file_count": 793,
+  "file_count": 796,
   "files": [
     ".gitignore",
     "CLAUDE.md",
@@ -352,6 +352,7 @@
     "skills/goal/references/make-mode.md",
     "skills/goal/scripts/goal-state-path.sh",
     "skills/goal/scripts/goal.sh",
+    "skills/goal/scripts/plan-gate.test.sh",
     "skills/hallmark/LOCAL-DELTA.md",
     "skills/hallmark/SKILL.md",
     "skills/hallmark/docs/recipes.md",
@@ -754,6 +755,8 @@
     "skills/social-content/references/post-templates.md",
     "skills/social-content/references/reverse-engineering.md",
     "skills/social-content/references/short-form-video.md",
+    "skills/start-project/SKILL.md",
+    "skills/start-project/scripts/plan_gate.py",
     "skills/taskmaster/SKILL.md",
     "skills/taskmaster/hooks/check-completion.sh",
     "skills/token-usage/SKILL.md",

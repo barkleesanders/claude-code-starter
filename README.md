@@ -3,6 +3,10 @@
 A portable, privacy-screened Claude Code configuration with reusable engineering
 skills, specialist agents, and slash commands.
 
+## New projects
+
+[`start-project`](skills/start-project/SKILL.md) plans a new project before it is built: researched craft standards, success measures with a baseline, spiked assumptions, blind spots and gates, in a `PLAN.md` that [`plan_gate.py`](skills/start-project/scripts/plan_gate.py) checks.
+
 ## Install
 
 ```bash
