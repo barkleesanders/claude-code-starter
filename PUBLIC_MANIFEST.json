@@ -3,7 +3,7 @@
   "skill_count": 119,
   "agent_count": 35,
   "command_count": 21,
-  "file_count": 796,
+  "file_count": 797,
   "files": [
     ".gitignore",
     "CLAUDE.md",
@@ -800,6 +800,7 @@
     "skills/visualise/references/components.md",
     "skills/visualise/references/design-system.md",
     "skills/visualise/references/diagrams.md",
-    "skills/zi-search/SKILL.md"
+    "skills/zi-search/SKILL.md",
+    "tests/test-install.sh"
   ]
 }
