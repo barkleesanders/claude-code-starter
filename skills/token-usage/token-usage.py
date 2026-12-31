@@ -28,6 +28,13 @@ OUTPUT_DIR = Path.home() / ".claude" / "usage"
 SINCE_DAYS = int(os.environ.get("SINCE_DAYS", "0")) or None
 SINCE_DATE = os.environ.get("SINCE_DATE")
 
+USAGE_FIELDS = (
+    "input_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+    "output_tokens",
+)
+
 
 def extract_text_content(content):
     """Extract text from message content (string or list)."""
@@ -58,6 +65,7 @@ def is_human_prompt(msg_obj):
 def parse_session(jsonl_path, is_subagent=False):
     """Parse a single JSONL session file."""
     usage_total = defaultdict(int)
+    usage_by_message_id = {}
     prompts = []
     agent_id = None
     session_id = None
@@ -89,15 +97,19 @@ def parse_session(jsonl_path, is_subagent=False):
             session_id = obj.get("sessionId")
 
         if msg_type == "assistant":
-            usage = obj.get("message", {}).get("usage", {})
-            usage_total["input_tokens"] += usage.get("input_tokens", 0)
-            usage_total["cache_creation_input_tokens"] += usage.get(
-                "cache_creation_input_tokens", 0
-            )
-            usage_total["cache_read_input_tokens"] += usage.get(
-                "cache_read_input_tokens", 0
-            )
-            usage_total["output_tokens"] += usage.get("output_tokens", 0)
+            message = obj.get("message") or {}
+            usage = message.get("usage") or {}
+            msg_id = message.get("id")
+            if msg_id:
+                # Claude Code writes one line per content block, each
+                # repeating the message's id and usage: count it once,
+                # keeping the largest value seen for each field.
+                seen = usage_by_message_id.setdefault(msg_id, {})
+                for field in USAGE_FIELDS:
+                    seen[field] = max(seen.get(field, 0), usage.get(field) or 0)
+            else:
+                for field in USAGE_FIELDS:
+                    usage_total[field] += usage.get(field) or 0
 
         elif msg_type == "user":
             user_type = obj.get("userType", "")
@@ -119,23 +131,22 @@ def parse_session(jsonl_path, is_subagent=False):
                     }
                 )
 
-        # Check for subagent sessions
-        session_dir = jsonl_path.parent / jsonl_path.stem
-        if session_dir.is_dir():
-            subagents_dir = session_dir / "subagents"
-            if subagents_dir.is_dir():
-                for sub_file in subagents_dir.glob("*.jsonl"):
-                    sub_data = parse_session(sub_file, is_subagent=True)
-                    if sub_data:
-                        sub_data["subagent_file"] = str(sub_file.name)
-                        subagent_sessions.append(sub_data)
+    for seen in usage_by_message_id.values():
+        for field, value in seen.items():
+            usage_total[field] += value
 
-    total_tokens = (
-        usage_total["input_tokens"]
-        + usage_total["cache_creation_input_tokens"]
-        + usage_total["cache_read_input_tokens"]
-        + usage_total["output_tokens"]
-    )
+    # Check for subagent sessions (once per session file, not per line)
+    session_dir = jsonl_path.parent / jsonl_path.stem
+    if session_dir.is_dir():
+        subagents_dir = session_dir / "subagents"
+        if subagents_dir.is_dir():
+            for sub_file in sorted(subagents_dir.glob("*.jsonl")):
+                sub_data = parse_session(sub_file, is_subagent=True)
+                if sub_data:
+                    sub_data["subagent_file"] = str(sub_file.name)
+                    subagent_sessions.append(sub_data)
+
+    total_tokens = sum(usage_total[field] for field in USAGE_FIELDS)
 
     return {
         "file": str(jsonl_path),
