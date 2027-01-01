@@ -1,0 +1,11 @@
+{
+  "hard_limit_seconds": 60,
+  "slow_threshold": 10,
+  "test_command": "bash tests/test-install.sh && python3 -m unittest discover -s tests -p 'test_*.py'",
+  "nightly_globs": [
+    "test/e2e/**",
+    "tests/e2e/**",
+    "**/*e2e*",
+    "**/*slow*"
+  ]
+}
